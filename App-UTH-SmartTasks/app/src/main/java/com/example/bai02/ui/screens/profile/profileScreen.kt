@@ -436,9 +436,7 @@ fun WeeklyActivityCard(weeklyActivity: WeeklyActivity) {
 
             // Biểu đồ cột 7 ngày trong tuần
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(84.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
@@ -462,8 +460,7 @@ fun DayBarItem(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Bottom,
-        modifier = Modifier.fillMaxHeight()
+        verticalArrangement = Arrangement.Bottom
     ) {
         // Cột màu đại diện cho số lượng việc
         val barColor = when {
@@ -472,13 +469,19 @@ fun DayBarItem(
             else -> Color(0xFFE2E8F0)               // Các ngày còn lại: Xám nhạt
         }
 
+        // Vùng chiều cao cố định dành riêng cho thanh cột để không đẩy lệch nhãn ngày bên dưới
         Box(
-            modifier = Modifier
-                .width(16.dp)
-                .fillMaxHeight(barHeightFraction.coerceIn(0.18f, 0.95f))
-                .clip(RoundedCornerShape(6.dp))
-                .background(barColor)
-        )
+            modifier = Modifier.height(72.dp),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(16.dp)
+                    .fillMaxHeight(barHeightFraction.coerceIn(0.18f, 1f))
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(barColor)
+            )
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 
