@@ -38,13 +38,17 @@ class HomeViewModel(
      * @param status Mô phỏng mã HTTP trả về (ví dụ: 200, 500)
      * @param delay Mô phỏng độ trễ (ví dụ: "3s", "none")
      */
-    fun fetchTasks(status: Int? = null, delay: String? = null) {
+    fun fetchTasks(
+        status: Int? = null,
+        delay: String? = null,
+        forceRefresh: Boolean = false
+    ) {
         viewModelScope.launch {
             // Bước 1: Bật trạng thái Loading và xóa thông báo lỗi cũ
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
             // Bước 2: Gọi Repository (chạy bất đồng bộ qua Coroutines)
-            val result = repository.getTasks(status = status, delay = delay)
+            val result = repository.getTasks(status = status, delay = delay, forceRefresh = forceRefresh)
 
             // Bước 3: Cập nhật UI State dựa trên kết quả trả về
             result.onSuccess { fetchedTasks ->

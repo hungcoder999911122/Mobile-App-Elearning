@@ -54,7 +54,8 @@ import android.net.NetworkCapabilities
 fun LoginScreen(
     onLoginSuccess: () -> Unit = {},
     onBackClick: () -> Unit = {},
-    onGuestLogin: () -> Unit = {}
+    onGuestLogin: () -> Unit = {},
+    showBackButton: Boolean = false
 )
 {
     // Lấy Context để hiển thị Toast thông báo
@@ -73,17 +74,19 @@ fun LoginScreen(
             .padding(horizontal = 24.dp, vertical = 16.dp)
     ){
 
-//        1. NÚT QUAY LẠI
+//        1. NÚT QUAY LẠI (chỉ hiển thị khi có màn hình trước đó trong backstack)
         Spacer(modifier = Modifier.height(24.dp))
-        IconButton(
-            onClick = onBackClick,
-            modifier = Modifier.offset(x= (-12).dp)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
-                tint = Color.Black
-            )
+        if (showBackButton) {
+            IconButton(
+                onClick = onBackClick,
+                modifier = Modifier.offset(x= (-12).dp)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = Color.Black
+                )
+            }
         }
 
 //        2. Logo

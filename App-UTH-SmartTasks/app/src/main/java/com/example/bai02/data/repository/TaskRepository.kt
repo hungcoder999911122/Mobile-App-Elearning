@@ -1,5 +1,6 @@
 package com.example.bai02.data.repository
 
+import com.example.bai02.data.model.CreateTaskRequest
 import com.example.bai02.data.model.HomeUiState
 import com.example.bai02.data.model.Subtask
 import com.example.bai02.data.model.SubtaskDto
@@ -9,6 +10,7 @@ import com.example.bai02.data.model.UserProfile
 import com.example.bai02.data.model.toDomainTask
 import com.example.bai02.data.network.RetrofitClient
 import com.example.bai02.data.network.TaskApiService
+import retrofit2.HttpException
 
 /**
  * Interface Repository (OOP - Tính trừu tượng Abstraction & Dependency Inversion trong SOLID).
@@ -20,12 +22,21 @@ interface TaskRepository {
     /**
      * Lấy danh sách công việc (bất đồng bộ qua mạng).
      */
-    suspend fun getTasks(status: Int? = null, delay: String? = null): Result<List<Task>>
+    suspend fun getTasks(
+        status: Int? = null,
+        delay: String? = null,
+        forceRefresh: Boolean = false
+    ): Result<List<Task>>
 
     /**
      * Lấy thông tin chi tiết một công việc theo ID.
      */
     suspend fun getTaskDetail(id: String): Result<Task>
+
+    /**
+     * Tạo công việc mới (POST /mock/teach/tasks)
+     */
+    suspend fun createTask(request: CreateTaskRequest): Result<Task>
 
     /**
      * Cập nhật trạng thái hoàn thành (done) của công việc (PATCH /mock/teach/tasks/{id})
@@ -57,6 +68,11 @@ class NetworkTaskRepository(
         // Bộ nhớ đệm danh sách công việc dùng chung giữa các màn hình trong ứng dụng
         private val cachedTasks = mutableListOf<Task>()
         private var isInitialized = false
+
+        fun clearCache() {
+            cachedTasks.clear()
+            isInitialized = false
+        }
     }
 
     override fun getInitialHomeUiState(): HomeUiState {
@@ -69,10 +85,14 @@ class NetworkTaskRepository(
         )
     }
 
-    override suspend fun getTasks(status: Int?, delay: String?): Result<List<Task>> {
+    override suspend fun getTasks(
+        status: Int?,
+        delay: String?,
+        forceRefresh: Boolean
+    ): Result<List<Task>> {
         return try {
-            // Nếu chưa khởi tạo hoặc khi có yêu cầu status/delay cụ thể thì gọi mạng tải về
-            if (!isInitialized || status != null) {
+            // Nếu chưa khởi tạo, có yêu cầu status/delay cụ thể hoặc cần làm mới thì gọi mạng tải về
+            if (!isInitialized || status != null || forceRefresh) {
                 val dtoList = apiService.getTasks(status = status, delay = delay)
                 val domainTasks = dtoList.map { it.toDomainTask() }
                 cachedTasks.clear()
@@ -124,6 +144,34 @@ class NetworkTaskRepository(
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    override suspend fun createTask(request: CreateTaskRequest): Result<Task> {
+        return try {
+            // 1. Gửi request POST thật lên server
+            val response = apiService.createTask(request)
+            if (!response.isSuccessful) {
+                return Result.failure(HttpException(response))
+            }
+
+            // 2. Vì server Mock không lưu DB thật và có thể trả về dữ liệu tĩnh/trùng ID,
+            // ta tạo Task từ chính dữ liệu người dùng nhập với ID duy nhất và lưu vào cache.
+            val nextId = generateUniqueTaskId()
+            val createdTask = request.toDomainTask(id = nextId)
+            cachedTasks.add(0, createdTask)
+            Result.success(createdTask)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private fun generateUniqueTaskId(): String {
+        val maxNumericId = cachedTasks.mapNotNull { it.id.toIntOrNull() }.maxOrNull() ?: 0
+        var candidate = maxNumericId + 1
+        while (cachedTasks.any { it.id == candidate.toString() }) {
+            candidate++
+        }
+        return candidate.toString()
     }
 
     override suspend fun updateTaskDone(id: String, isDone: Boolean): Result<Task> {
@@ -247,7 +295,11 @@ class FakeTaskRepository : TaskRepository {
         )
     }
 
-    override suspend fun getTasks(status: Int?, delay: String?): Result<List<Task>> {
+    override suspend fun getTasks(
+        status: Int?,
+        delay: String?,
+        forceRefresh: Boolean
+    ): Result<List<Task>> {
         return Result.success(fakeTasks.toList())
     }
 
@@ -258,6 +310,13 @@ class FakeTaskRepository : TaskRepository {
         } else {
             Result.failure(Exception("Không tìm thấy công việc với ID: $id"))
         }
+    }
+
+    override suspend fun createTask(request: CreateTaskRequest): Result<Task> {
+        val nextId = ((fakeTasks.mapNotNull { it.id.toIntOrNull() }.maxOrNull() ?: 0) + 1).toString()
+        val newTask = request.toDomainTask(id = nextId)
+        fakeTasks.add(0, newTask)
+        return Result.success(newTask)
     }
 
     override suspend fun updateTaskDone(id: String, isDone: Boolean): Result<Task> {

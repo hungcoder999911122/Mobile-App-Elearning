@@ -1,11 +1,14 @@
 package com.example.bai02.data.network
 
+import com.example.bai02.data.model.CreateTaskRequest
 import com.example.bai02.data.model.TaskDto
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
+import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -34,6 +37,15 @@ interface TaskApiService {
         @Path("id") id: String,
         @Query("delay") delay: String? = null
     ): TaskDto
+
+    /**
+     * Tạo công việc mới trên server
+     * Endpoint: POST https://share.tryapps.store/mock/teach/tasks
+     */
+    @POST("mock/teach/tasks")
+    suspend fun createTask(
+        @Body request: CreateTaskRequest
+    ): Response<ResponseBody>
 
     /**
      * Cập nhật một phần thông tin công việc theo ID

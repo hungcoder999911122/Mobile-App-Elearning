@@ -43,6 +43,10 @@ import com.example.bai02.data.model.TaskFilterType
 import com.example.bai02.data.model.UserProfile
 import com.example.bai02.data.repository.FakeTaskRepository
 import com.example.bai02.data.repository.TaskRepository
+import com.example.bai02.ui.components.CustomBottomBar
+import com.example.bai02.ui.components.TaskCardItem
+import com.example.bai02.ui.screens.notifications.NotificationContent
+import com.example.bai02.ui.screens.notifications.NotificationViewModel
 import com.example.bai02.ui.screens.tasks.TaskListContent
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
@@ -59,14 +63,18 @@ import kotlinx.coroutines.delay
 fun HomeScreen(
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel(),
+    notificationViewModel: NotificationViewModel = viewModel(),
     onAddNewTaskClick: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
     onTaskClick: (taskId: String, fromScreenName: String) -> Unit = { _, _ -> }
 ) {
     // 1. Lắng nghe StateFlow từ ViewModel và tự động cập nhật UI khi có dữ liệu mới
     val uiState by viewModel.uiState.collectAsState()
+    val notificationUiState by notificationViewModel.uiState.collectAsState()
     HomeScreenContent(
         uiState = uiState,
+        notificationViewModel = notificationViewModel,
+        hasUnreadNotifications = notificationUiState.hasUnread,
         modifier = modifier,
         onToggleTask = { taskId ->
             viewModel.onToggleTask(taskId)
@@ -88,7 +96,7 @@ fun HomeScreen(
         onNavigateToProfile = onNavigateToProfile,
         onTaskClick = onTaskClick,
         onRetryClick = {
-            viewModel.fetchTasks()
+            viewModel.fetchTasks(forceRefresh = true)
         }
     )
 }
@@ -101,6 +109,8 @@ fun HomeScreen(
 fun HomeScreenContent(
     uiState: HomeUiState,
     modifier: Modifier = Modifier,
+    notificationViewModel: NotificationViewModel? = null,
+    hasUnreadNotifications: Boolean = uiState.hasUnreadNotifications,
     onToggleTask: (String) -> Unit,
     onSelectTab: (HomeTab) -> Unit,
     onSearchQueryChange: (String) -> Unit = {},
@@ -157,6 +167,14 @@ fun HomeScreenContent(
                         onRetryClick = onRetryClick
                     )
                 }
+                HomeTab.NOTIFICATIONS -> {
+                    NotificationContent(
+                        modifier = Modifier.padding(paddingValues),
+                        viewModel = notificationViewModel ?: viewModel(),
+                        onAddNewTaskClick = onAddNewTaskClick,
+                        onNavigateToSettings = onNavigateToProfile
+                    )
+                }
                 else -> {
                     // Hiển thị màn hình Trang chủ cho tab HOME và các tab mặc định
                     LazyColumn(
@@ -172,8 +190,9 @@ fun HomeScreenContent(
                             TopHeaderSection(
                                 user = uiState.user,
                                 dateText = uiState.dateText,
-                                hasUnreadNotifications = uiState.hasUnreadNotifications,
-                                onAvatarClick = onNavigateToProfile
+                                hasUnreadNotifications = hasUnreadNotifications,
+                                onAvatarClick = onNavigateToProfile,
+                                onNotificationClick = { onSelectTab(HomeTab.NOTIFICATIONS) }
                             )
                         }
 
@@ -599,240 +618,6 @@ fun TaskListHeaderSection(onSeeAllClick: () -> Unit) {
             fontWeight = FontWeight.SemiBold,
             color = Color(0xFF2F69FE),
             modifier = Modifier.clickable { onSeeAllClick() }
-        )
-    }
-}
-
-/**
- * 5. Từng dòng công việc (Task Item)
- */
-@Composable
-fun TaskCardItem(
-    task: Task,
-    onToggleComplete: () -> Unit,
-    onTaskClick: () -> Unit = {}
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onTaskClick() },
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Nút Check hoàn thành (Tròn xanh hoặc Tròn xám rỗng)
-            Icon(
-                imageVector = if (task.isCompleted) Icons.Default.CheckCircle else Icons.Outlined.Circle,
-                contentDescription = if (task.isCompleted) "Đã hoàn thành" else "Chưa hoàn thành",
-                tint = if (task.isCompleted) Color(0xFF2F69FE) else Color(0xFFCBD5E1),
-                modifier = Modifier
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .clickable { onToggleComplete() }
-            )
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = task.title,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (task.isCompleted) Color(0xFF94A3B8) else Color(0xFF1E293B),
-                    textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Tag phân loại
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(task.category.tagBgColor)
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = task.category.name,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = task.category.tagTextColor
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    // Giờ hoặc Ngày/Giờ thực hiện
-                    Text(
-                        text = task.formattedDateTime,
-                        fontSize = 12.sp,
-                        color = Color(0xFF94A3B8)
-                    )
-                }
-            }
-
-            // Nhãn "Gấp" nếu công việc có mức độ ưu tiên cao
-            if (task.isUrgent && !task.isCompleted) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFFFFEBEB))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "Gấp",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFEF4444)
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-
-            // Mũi tên góc phải
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = Color(0xFFCBD5E1),
-                modifier = Modifier.size(20.dp)
-            )
-        }
-    }
-}
-
-/**
- * 6. Thanh Bottom Navigation (Sử dụng Enum HomeTab thay vì số nguyên Primitive)
- * Đảm bảo tự động chừa khoảng trống an toàn né thanh điều hướng hệ thống (navigationBarsPadding)
- * và co giãn linh hoạt đều 20% cho 5 vị trí trên mọi loại thiết bị màn hình.
- */
-@Composable
-fun CustomBottomBar(
-    selectedTab: HomeTab,
-    onTabSelected: (HomeTab) -> Unit,
-    onAddClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(Color.White) // Nền trắng tràn xuống tận cùng mép dưới màn hình
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = Color.White,
-            shadowElevation = 10.dp
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding() // Tự động né thanh điều hướng 3 nút hoặc cử chỉ của Android
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(64.dp)
-                        .padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Tab 1: Trang chủ (chiếm 20% chiều rộng)
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        BottomNavItem(
-                            tab = HomeTab.HOME,
-                            isSelected = selectedTab == HomeTab.HOME,
-                            onClick = { onTabSelected(HomeTab.HOME) }
-                        )
-                    }
-
-                    // Tab 2: Danh sách (chiếm 20% chiều rộng)
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        BottomNavItem(
-                            tab = HomeTab.TASKS,
-                            isSelected = selectedTab == HomeTab.TASKS,
-                            onClick = { onTabSelected(HomeTab.TASKS) }
-                        )
-                    }
-
-                    // Khoảng trống ở giữa dành cho nút tròn FAB (+) (chiếm 20% chiều rộng)
-                    Spacer(modifier = Modifier.weight(1f))
-
-                    // Tab 3: Thông báo (chiếm 20% chiều rộng)
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        BottomNavItem(
-                            tab = HomeTab.NOTIFICATIONS,
-                            isSelected = selectedTab == HomeTab.NOTIFICATIONS,
-                            onClick = { onTabSelected(HomeTab.NOTIFICATIONS) }
-                        )
-                    }
-
-                    // Tab 4: Cài đặt (chiếm 20% chiều rộng)
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        BottomNavItem(
-                            tab = HomeTab.SETTINGS,
-                            isSelected = selectedTab == HomeTab.SETTINGS,
-                            onClick = { onTabSelected(HomeTab.SETTINGS) }
-                        )
-                    }
-                }
-            }
-        }
-
-        // Nút tròn (+) nổi ở chính giữa thanh điều hướng
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .offset(y = (-18).dp)
-                .size(54.dp)
-                .shadow(elevation = 10.dp, shape = CircleShape, spotColor = Color(0x662F69FE))
-                .clip(CircleShape)
-                .background(Color(0xFF2F69FE))
-                .clickable { onAddClick() },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = "Thêm công việc",
-                tint = Color.White,
-                modifier = Modifier.size(28.dp)
-            )
-        }
-    }
-}
-
-@Composable
-fun BottomNavItem(
-    tab: HomeTab,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 4.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = tab.icon,
-            contentDescription = tab.label,
-            tint = if (isSelected) Color(0xFF2F69FE) else Color(0xFF94A3B8),
-            modifier = Modifier.size(22.dp)
-        )
-        Spacer(modifier = Modifier.height(3.dp))
-        Text(
-            text = tab.label,
-            fontSize = 11.sp,
-            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (isSelected) Color(0xFF2F69FE) else Color(0xFF94A3B8),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
         )
     }
 }

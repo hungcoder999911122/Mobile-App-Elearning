@@ -52,6 +52,35 @@ data class TaskDto(
 )
 
 /**
+ * Request body cho phương thức POST /mock/teach/tasks (Tạo công việc mới)
+ */
+data class CreateTaskRequest(
+    @SerializedName("title")
+    val title: String,
+
+    @SerializedName("des")
+    val des: String? = null,
+
+    @SerializedName("category")
+    val category: String,
+
+    @SerializedName("date")
+    val date: String,
+
+    @SerializedName("time")
+    val time: String,
+
+    @SerializedName("priority")
+    val priority: String,
+
+    @SerializedName("remind")
+    val remind: Boolean,
+
+    @SerializedName("done")
+    val done: Boolean = false
+)
+
+/**
  * Request body cho phương thức PATCH /mock/teach/tasks/{id}
  */
 data class UpdateTaskRequest(
@@ -70,6 +99,38 @@ data class UpdateTaskRequest(
     @SerializedName("subtasks")
     val subtasks: List<SubtaskDto>? = null
 )
+
+/**
+ * Chuyển đổi [CreateTaskRequest] thành domain [Task] để đồng bộ ngay vào bộ nhớ đệm (cache)
+ * khi làm việc với Mock Server không lưu trữ database thật.
+ */
+fun CreateTaskRequest.toDomainTask(id: String): Task {
+    val domainCategory = when (this.category.trim().lowercase()) {
+        "study", "học tập" -> TaskCategory.HOC_TAP
+        else -> TaskCategory.CUOC_SONG
+    }
+
+    val priorityLower = this.priority.trim().lowercase()
+    val isUrgent = priorityLower in listOf("high", "urgent", "gấp", "gap")
+    val priorityDisplay = when {
+        isUrgent -> "Ưu tiên cao"
+        priorityLower in listOf("low", "thấp", "thap") -> "Ưu tiên thấp"
+        else -> "Ưu tiên vừa"
+    }
+
+    return Task(
+        id = id,
+        title = this.title,
+        category = domainCategory,
+        time = this.time,
+        date = this.date,
+        isUrgent = isUrgent,
+        isCompleted = this.done,
+        note = this.des,
+        priorityText = priorityDisplay,
+        remindText = if (this.remind) "Trước 15 phút" else "Không nhắc"
+    )
+}
 
 /**
  * 2. HÀM MAPPER (Extension Function):
