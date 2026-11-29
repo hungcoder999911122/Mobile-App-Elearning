@@ -81,6 +81,10 @@ fun ProfileScreenContent(
     onPrivacyClick: () -> Unit,
     onLogoutClick: () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val isDebuggable = (context.applicationInfo.flags and
+        android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color(0xFFF8F9FD),
@@ -142,21 +146,23 @@ fun ProfileScreenContent(
             }
 
             item { Spacer(modifier = Modifier.height(12.dp)) }
-            // 👉 Nút thử nghiệm Crashlytics cho môn học
-            item {
-                Button(
-                    onClick = {
-                        // Cố tình ném ra ngoại lệ RuntimeException để gây crash app
-                        throw RuntimeException("Test Crashlytics thành công từ UTH Todo!")
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF1F5F9))
-                ) {
-                    Text(
-                        text = "⚠️ Thử nghiệm Crashlytics (Gây sập app)",
-                        color = Color.DarkGray,
-                        fontSize = 13.sp
-                    )
+            // 👉 Nút thử nghiệm Crashlytics chỉ hiển thị ở bản Debug
+            if (isDebuggable) {
+                item {
+                    Button(
+                        onClick = {
+                            // Cố tình ném ra ngoại lệ RuntimeException để gây crash app
+                            throw RuntimeException("Test Crashlytics thành công từ UTH Todo!")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF1F5F9))
+                    ) {
+                        Text(
+                            text = "⚠️ Thử nghiệm Crashlytics (Gây sập app)",
+                            color = Color.DarkGray,
+                            fontSize = 13.sp
+                        )
+                    }
                 }
             }
 
