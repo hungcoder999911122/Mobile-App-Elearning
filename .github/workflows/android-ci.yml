@@ -3,7 +3,7 @@ name: Android CI - UTH Todo
 # 1. KÍCH HOẠT (TRIGGERS): Khi nào thì robot tự động chạy?
 on:
   push:
-    branches: [ "main", "feature/*", "UTH-Todo-*" ] # Chạy khi push lên main hoặc các nhánh feature/...
+    branches: [ "main", "feature/*", "UTH-Todo-*" ] # Chạy khi push lên main hoặc các nhánh feature/..., UTH-Todo-...
   pull_request:
     branches: [ "main" ]              # Chạy khi tạo Pull Request đòi merge vào main
 
@@ -12,6 +12,13 @@ jobs:
   build-and-check:
     name: Build Debug APK
     runs-on: ubuntu-latest # Mượn máy chủ Linux mới nhất của GitHub
+
+    # Đặt thư mục làm việc mặc định cho mọi lệnh `run:` bên dưới.
+    # Vì mã nguồn Android (gradlew, app/...) nằm trong thư mục con App-UTH-SmartTasks
+    # chứ không nằm ở thư mục gốc của repo, dòng này giúp các lệnh `chmod` và `./gradlew` chạy đúng chỗ.
+    defaults:
+      run:
+        working-directory: App-UTH-SmartTasks
 
     steps:
       # Bước A: Tải source code của anh từ repo về máy ảo
@@ -30,16 +37,20 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       # Bước D: Cấp quyền chạy cho file gradlew trên Linux (Rất hay thiếu nếu làm trên Windows)
+      # Nhờ `working-directory` ở trên, lệnh này sẽ chạy tại `App-UTH-SmartTasks/gradlew`
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
       # Bước E: Biên dịch toàn bộ code Kotlin/Compose/Room thành file APK Debug
+      # Lệnh này cũng tự động chạy bên trong thư mục `App-UTH-SmartTasks`
       - name: Build Debug APK
         run: ./gradlew assembleDebug
 
       # Bước F: Đóng gói file APK vừa build xong để anh tải về điện thoại test
+      # Lưu ý: `defaults.run.working-directory` KHÔNG áp dụng cho action `uses:`,
+      # nên `path:` ở đây bắt buộc phải ghi đầy đủ từ thư mục gốc của repo.
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: UTH-Todo-Debug-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: App-UTH-SmartTasks/app/build/outputs/apk/debug/app-debug.apk
