@@ -2,6 +2,8 @@
 
 Ứng dụng quản lý công việc cá nhân và học tập trên Android, xây dựng bằng **Kotlin** và **Jetpack Compose**.
 
+- **Repository GitHub:** https://github.com/hungcoder999911122/Mobile-App-Elearning
+
 ## Tính năng chính
 
 - **Luồng khởi động & Onboarding thông minh:**
