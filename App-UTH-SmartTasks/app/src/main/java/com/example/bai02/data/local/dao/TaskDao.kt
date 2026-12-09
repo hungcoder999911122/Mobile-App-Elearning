@@ -1,0 +1,43 @@
+package com.example.bai02.data.local.dao
+
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Upsert
+import com.example.bai02.data.local.entity.TaskEntity
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * DAO thao tác dữ liệu bảng tasks.
+ */
+@Dao
+interface TaskDao {
+
+    @Query("SELECT * FROM tasks ORDER BY updatedAt DESC")
+    fun observeAllTasks(): Flow<List<TaskEntity>>
+
+    @Query("SELECT * FROM tasks WHERE id = :taskId LIMIT 1")
+    fun observeTaskById(taskId: String): Flow<TaskEntity?>
+
+    @Query("SELECT * FROM tasks WHERE categoryId = :categoryId ORDER BY updatedAt DESC")
+    fun observeTasksByCategory(categoryId: String): Flow<List<TaskEntity>>
+
+    @Upsert
+    suspend fun upsertTask(task: TaskEntity)
+
+    @Upsert
+    suspend fun upsertTasks(tasks: List<TaskEntity>)
+
+    @Query("UPDATE tasks SET isCompleted = :isCompleted, isSynced = 0, updatedAt = :updatedAt WHERE id = :taskId")
+    suspend fun updateTaskCompleted(
+        taskId: String,
+        isCompleted: Boolean,
+        updatedAt: Long = System.currentTimeMillis()
+    )
+
+    @Query("DELETE FROM tasks WHERE id = :taskId")
+    suspend fun deleteTaskById(taskId: String)
+
+    @Query("DELETE FROM tasks")
+    suspend fun deleteAllTasks()
+}
+
