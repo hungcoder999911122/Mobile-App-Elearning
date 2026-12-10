@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,6 +36,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.example.bai02.R
+import com.example.bai02.data.local.SettingsStorage
 import com.example.bai02.data.model.HomeTab
 import com.example.bai02.data.model.HomeUiState
 import com.example.bai02.data.model.Task
@@ -47,6 +50,7 @@ import com.example.bai02.ui.components.CustomBottomBar
 import com.example.bai02.ui.components.TaskCardItem
 import com.example.bai02.ui.screens.notifications.NotificationContent
 import com.example.bai02.ui.screens.notifications.NotificationViewModel
+import com.example.bai02.ui.screens.settings.SettingsScreen
 import com.example.bai02.ui.screens.tasks.TaskListContent
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
@@ -64,6 +68,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel(),
     notificationViewModel: NotificationViewModel = viewModel(),
+    settingsStorage: SettingsStorage? = null,
     onAddNewTaskClick: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
     onTaskClick: (taskId: String, fromScreenName: String) -> Unit = { _, _ -> }
@@ -74,17 +79,14 @@ fun HomeScreen(
     HomeScreenContent(
         uiState = uiState,
         notificationViewModel = notificationViewModel,
+        settingsStorage = settingsStorage,
         hasUnreadNotifications = notificationUiState.hasUnread,
         modifier = modifier,
         onToggleTask = { taskId ->
             viewModel.onToggleTask(taskId)
         },
         onSelectTab = { selectedTab ->
-            if (selectedTab == HomeTab.SETTINGS) {
-                onNavigateToProfile()
-            } else {
-                viewModel.onSelectTab(selectedTab)
-            }
+            viewModel.onSelectTab(selectedTab)
         },
         onSearchQueryChange = { query ->
             viewModel.onSearchQueryChange(query)
@@ -110,6 +112,7 @@ fun HomeScreenContent(
     uiState: HomeUiState,
     modifier: Modifier = Modifier,
     notificationViewModel: NotificationViewModel? = null,
+    settingsStorage: SettingsStorage? = null,
     hasUnreadNotifications: Boolean = uiState.hasUnreadNotifications,
     onToggleTask: (String) -> Unit,
     onSelectTab: (HomeTab) -> Unit,
@@ -145,7 +148,7 @@ fun HomeScreenContent(
     Box(modifier = modifier.fillMaxSize()) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            containerColor = Color(0xFFF8F9FD),
+            containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
                 CustomBottomBar(
                     selectedTab = uiState.selectedTab,
@@ -172,7 +175,15 @@ fun HomeScreenContent(
                         modifier = Modifier.padding(paddingValues),
                         viewModel = notificationViewModel ?: viewModel(),
                         onAddNewTaskClick = onAddNewTaskClick,
-                        onNavigateToSettings = onNavigateToProfile
+                        onNavigateToSettings = { onSelectTab(HomeTab.SETTINGS) }
+                    )
+                }
+                HomeTab.SETTINGS -> {
+                    SettingsScreen(
+                        modifier = Modifier.padding(paddingValues),
+                        settingsStorage = settingsStorage,
+                        userInitials = uiState.user.initials,
+                        onNavigateToProfile = onNavigateToProfile
                     )
                 }
                 else -> {
@@ -236,7 +247,7 @@ fun HomeScreenContent(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         CircularProgressIndicator(
-                                            color = Color(0xFF2F69FE),
+                                            color = MaterialTheme.colorScheme.primary,
                                             strokeWidth = 3.dp
                                         )
                                     }
@@ -254,7 +265,7 @@ fun HomeScreenContent(
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
                                         Text(
-                                            text = "Không thể tải danh sách công việc!",
+                                            text = stringResource(R.string.home_load_error),
                                             color = Color(0xFFD32F2F),
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 15.sp
@@ -262,15 +273,15 @@ fun HomeScreenContent(
                                         Spacer(modifier = Modifier.height(6.dp))
                                         Text(
                                             text = uiState.errorMessage ?: "",
-                                            color = Color.Gray,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             fontSize = 13.sp
                                         )
                                         Spacer(modifier = Modifier.height(12.dp))
                                         Button(
                                             onClick = onRetryClick,
-                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2F69FE))
+                                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                                         ) {
-                                            Text("Thử lại")
+                                            Text(stringResource(R.string.common_retry))
                                         }
                                     }
                                 }
@@ -285,8 +296,8 @@ fun HomeScreenContent(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = "Hôm nay bạn không có công việc nào!",
-                                            color = Color.Gray,
+                                            text = stringResource(R.string.home_empty_tasks),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             fontSize = 14.sp
                                         )
                                     }
@@ -343,7 +354,7 @@ fun HomeScreenContent(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Tuyệt, đã xong một việc!",
+                    text = stringResource(R.string.home_task_completed_toast),
                     color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
@@ -382,13 +393,13 @@ fun TopHeaderSection(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFE0E7FE))
+                    .background(MaterialTheme.colorScheme.primaryContainer)
                     .clickable { onAvatarClick() },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = user.initials,
-                    color = Color(0xFF2F69FE),
+                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp
                 )
@@ -399,14 +410,14 @@ fun TopHeaderSection(
             Column(modifier = Modifier.weight(1f, fill = false)) {
                 Text(
                     text = dateText,
-                    color = Color(0xFF6B7280),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = user.greetingText,
-                    color = Color(0xFF111827),
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -422,14 +433,14 @@ fun TopHeaderSection(
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(Color.White)
+                .background(MaterialTheme.colorScheme.surface)
                 .clickable { onNotificationClick() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Outlined.Notifications,
-                contentDescription = "Thông báo",
-                tint = Color(0xFF1E293B),
+                contentDescription = stringResource(R.string.nav_notifications),
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(24.dp)
             )
             if (hasUnreadNotifications) {
@@ -457,10 +468,10 @@ fun ProgressBannerCard(uiState: HomeUiState) {
             .shadow(
                 elevation = 6.dp,
                 shape = RoundedCornerShape(24.dp),
-                spotColor = Color(0x332F69FE)
+                spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
             ),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF2F69FE))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)
     ) {
         Row(
             modifier = Modifier
@@ -471,15 +482,18 @@ fun ProgressBannerCard(uiState: HomeUiState) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Tiến độ hôm nay",
-                    color = Color.White.copy(alpha = 0.85f),
+                    text = stringResource(R.string.home_today_progress),
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
                     fontSize = 13.sp
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                // Chuỗi tiến độ tính toán từ OOP: "3/7 việc"
                 Text(
-                    text = uiState.progressDisplayText,
-                    color = Color.White,
+                    text = stringResource(
+                        R.string.home_progress_count,
+                        uiState.completedTasksCount,
+                        uiState.totalTasksCount
+                    ),
+                    color = MaterialTheme.colorScheme.onPrimary,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -549,7 +563,7 @@ fun CategoryCardItem(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
@@ -577,7 +591,7 @@ fun CategoryCardItem(
                 text = category.name,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1E293B),
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -586,9 +600,9 @@ fun CategoryCardItem(
 
             // Số lượng việc còn lại được tính toán động (OOP)
             Text(
-                text = "$remainingCount việc còn lại",
+                text = stringResource(R.string.home_remaining_tasks, remainingCount),
                 fontSize = 12.sp,
-                color = Color(0xFF94A3B8),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -607,16 +621,16 @@ fun TaskListHeaderSection(onSeeAllClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Việc hôm nay",
+            text = stringResource(R.string.home_today_tasks),
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF111827)
+            color = MaterialTheme.colorScheme.onBackground
         )
         Text(
-            text = "Xem tất cả",
+            text = stringResource(R.string.home_see_all),
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
-            color = Color(0xFF2F69FE),
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clickable { onSeeAllClick() }
         )
     }

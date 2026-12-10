@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bai02.data.local.AppSessionManager
+import com.example.bai02.data.local.SettingsManager
+import com.example.bai02.data.local.SettingsStorage
 import com.example.bai02.data.repository.AuthRepository
 import com.example.bai02.data.repository.FirebaseAuthRepository
 import com.example.bai02.data.repository.NetworkTaskRepository
@@ -105,7 +107,8 @@ internal fun resolveStartDestination(
 @Composable
 fun AppNavigation(
     navViewModel: AppNavigationViewModel = viewModel(),
-    homeViewModel: HomeViewModel = viewModel()
+    homeViewModel: HomeViewModel = viewModel(),
+    settingsManager: SettingsStorage? = null
 ) {
     val context = LocalContext.current
     val sessionManager = remember(context) { AppSessionManager(context) }
@@ -183,6 +186,7 @@ fun AppNavigation(
             AppScreen.Home -> {
                 HomeScreen(
                     viewModel = homeViewModel,
+                    settingsStorage = settingsManager,
                     onAddNewTaskClick = {
                         navigator.navigateTo(AppScreen.CreateTask)
                     },

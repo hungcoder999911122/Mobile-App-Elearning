@@ -1,3 +1,70 @@
 <resources>
-    <string name="app_name">Bai01</string>
+    <string name="app_name">UTH Todo</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Trang chủ</string>
+    <string name="nav_tasks">Danh sách</string>
+    <string name="nav_notifications">Thông báo</string>
+    <string name="nav_settings">Cài đặt</string>
+    <string name="nav_add_task">Thêm công việc</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_avatar_content_desc">Mở hồ sơ cá nhân</string>
+    <string name="settings_section_appearance">GIAO DIỆN</string>
+    <string name="settings_theme_light">Sáng</string>
+    <string name="settings_theme_dark">Tối</string>
+    <string name="settings_theme_system">Tự động</string>
+    <string name="settings_accent_color">Màu chủ đạo</string>
+    <string name="settings_accent_blue">Xanh dương</string>
+    <string name="settings_accent_green">Xanh lá</string>
+    <string name="settings_accent_orange">Cam</string>
+    <string name="settings_accent_purple">Tím</string>
+    <string name="settings_section_notifications">THÔNG BÁO</string>
+    <string name="settings_notify_reminder_title">Nhắc việc</string>
+    <string name="settings_notify_reminder_subtitle">Báo trước hạn chót 15 phút</string>
+    <string name="settings_notify_sound_title">Âm thanh</string>
+    <string name="settings_notify_sound_subtitle">Phát âm khi có thông báo</string>
+    <string name="settings_notify_summary_title">Tổng kết cuối ngày</string>
+    <string name="settings_notify_summary_subtitle">Gửi lúc 21:00 mỗi tối</string>
+    <string name="settings_section_general">CHUNG</string>
+    <string name="settings_language_label">Ngôn ngữ</string>
+    <string name="settings_language_picker_title">Chọn ngôn ngữ</string>
+    <string name="settings_about_label">Giới thiệu UTH Todo</string>
+    <string name="settings_about_version">Phiên bản 1.0</string>
+
+    <!-- Home & Tasks -->
+    <string name="home_today_progress">Tiến độ hôm nay</string>
+    <string name="home_progress_count">%1$d/%2$d việc</string>
+    <string name="home_remaining_tasks">%1$d việc còn lại</string>
+    <string name="home_today_tasks">Việc hôm nay</string>
+    <string name="home_see_all">Xem tất cả</string>
+    <string name="home_load_error">Không thể tải danh sách công việc!</string>
+    <string name="common_retry">Thử lại</string>
+    <string name="home_empty_tasks">Hôm nay bạn không có công việc nào!</string>
+    <string name="home_task_completed_toast">Tuyệt, đã xong một việc!</string>
+    <string name="task_completed_desc">Đã hoàn thành</string>
+    <string name="task_uncompleted_desc">Chưa hoàn thành</string>
+    <string name="task_urgent">Gấp</string>
+    <string name="tasks_title">Danh sách</string>
+    <string name="tasks_uncompleted_count">%1$d việc chưa xong</string>
+    <string name="tasks_search_placeholder">Tìm công việc</string>
+    <string name="tasks_search_desc">Tìm kiếm</string>
+    <string name="tasks_clear_search_desc">Xóa từ khóa</string>
+    <string name="tasks_section_todo">CẦN LÀM</string>
+    <string name="tasks_section_done">ĐÃ XONG</string>
+    <string name="tasks_empty_search">Không tìm thấy công việc nào khớp với \"%1$s\"</string>
+    <string name="tasks_empty_filter">Không có công việc nào trong mục này!</string>
+
+    <!-- Notifications -->
+    <string name="notifications_title">Thông báo</string>
+    <string name="notifications_mark_all_read">Đánh dấu đã đọc</string>
+    <string name="notifications_empty_title">Chưa có thông báo nào</string>
+    <string name="notifications_empty_subtitle">Khi có việc sắp đến hạn, quá hạn hoặc lời nhắc, bạn sẽ thấy chúng ở đây.</string>
+    <string name="notifications_empty_add_task">Thêm việc cần làm</string>
+    <string name="notifications_empty_settings">Cài đặt nhắc việc</string>
+
+    <!-- Profile Top Bar -->
+    <string name="profile_title">Hồ sơ</string>
+    <string name="profile_edit">Sửa</string>
 </resources>

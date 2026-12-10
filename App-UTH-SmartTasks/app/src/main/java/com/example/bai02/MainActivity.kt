@@ -1,24 +1,32 @@
 package com.example.bai02
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.util.Log
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import com.example.bai02.data.local.AppSettings
+import com.example.bai02.data.local.LocaleHelper
+import com.example.bai02.data.local.SettingsManager
 import com.example.bai02.navigation.AppNavigation
 import com.example.bai02.ui.theme.Bai01Theme
 import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
-import android.util.Log
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import com.google.firebase.messaging.FirebaseMessaging
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     // 1. Khai báo biến quản lý Firebase Analytics
     private lateinit var analytics: FirebaseAnalytics
@@ -37,43 +45,58 @@ class MainActivity : ComponentActivity() {
 
         // 4. XIN QUYỀN GỬI THÔNG BÁO TỪ NGƯỜI DÙNG (FCM)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // Kiểm tra xem người dùng đã từng cấp quyền này chưa
             val hasPermission = ContextCompat.checkSelfPermission(
                 this,
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
-            // Nếu chưa có quyền, bật popup hỏi người dùng
             if (!hasPermission) {
                 ActivityCompat.requestPermissions(
                     this,
                     arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                    101 // Mã yêu cầu (Request Code) bất kỳ
+                    101
                 )
             }
         }
 
-        //  5. LẤY MÃ "FCM TOKEN" ĐỂ PHỤC VỤ VIỆC TEST GỬI THÔNG BÁO
+        // 5. LẤY MÃ "FCM TOKEN" ĐỂ PHỤC VỤ VIỆC TEST GỬI THÔNG BÁO
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
             if (task.isSuccessful) {
-                // Lấy được mã Token thành công
                 val fcmToken = task.result
                 Log.d("FCM_DEBUG", "==================================================")
                 Log.d("FCM_DEBUG", "MÃ TOKEN FCM CỦA BẠN LÀ:")
                 Log.d("FCM_DEBUG", fcmToken)
                 Log.d("FCM_DEBUG", "==================================================")
             } else {
-                // Nếu thất bại (thường do không có kết nối mạng)
                 Log.e("FCM_DEBUG", "Lỗi không lấy được Token FCM: ${task.exception?.message}")
             }
         }
+
         // Khởi động dịch vụ Firebase Remote Config
         com.example.bai02.data.repository.RemoteConfigManager.init()
 
-        // 6. Chạy giao diện Compose
+        // 6. Chạy giao diện Compose: đọc cấu hình DataStore trước khi hiển thị UI chính
         setContent {
-            Bai01Theme {
-                // 4. Gọi AppNavigation (có thể truyền analytics vào nếu cần log bên trong các màn hình)
-                AppNavigation()
+            val settingsManager = remember(applicationContext) {
+                SettingsManager(applicationContext)
+            }
+            val initialSettings by produceState<AppSettings?>(initialValue = null, settingsManager) {
+                value = settingsManager.getInitialSettings()
+            }
+
+            val loadedInitial = initialSettings
+            if (loadedInitial != null) {
+                val appSettings by settingsManager.settingsFlow.collectAsState(initial = loadedInitial)
+
+                LaunchedEffect(appSettings.languageCode) {
+                    LocaleHelper.applyLocale(appSettings.languageCode)
+                }
+
+                Bai01Theme(
+                    themeMode = appSettings.themeMode,
+                    accentColorHex = appSettings.accentColorHex
+                ) {
+                    AppNavigation(settingsManager = settingsManager)
+                }
             }
         }
     }

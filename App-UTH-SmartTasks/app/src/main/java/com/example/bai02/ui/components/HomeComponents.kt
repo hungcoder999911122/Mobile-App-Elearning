@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,11 +22,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.bai02.R
 import com.example.bai02.data.model.HomeTab
 import com.example.bai02.data.model.Task
 
@@ -43,7 +46,7 @@ fun TaskCardItem(
             .fillMaxWidth()
             .clickable { onTaskClick() },
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
@@ -54,8 +57,14 @@ fun TaskCardItem(
         ) {
             Icon(
                 imageVector = if (task.isCompleted) Icons.Default.CheckCircle else Icons.Outlined.Circle,
-                contentDescription = if (task.isCompleted) "Đã hoàn thành" else "Chưa hoàn thành",
-                tint = if (task.isCompleted) Color(0xFF2F69FE) else Color(0xFFCBD5E1),
+                contentDescription = stringResource(
+                    if (task.isCompleted) R.string.task_completed_desc else R.string.task_uncompleted_desc
+                ),
+                tint = if (task.isCompleted) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant
+                },
                 modifier = Modifier
                     .size(26.dp)
                     .clip(CircleShape)
@@ -69,7 +78,11 @@ fun TaskCardItem(
                     text = task.title,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (task.isCompleted) Color(0xFF94A3B8) else Color(0xFF1E293B),
+                    color = if (task.isCompleted) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
                     textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None
                 )
 
@@ -95,7 +108,7 @@ fun TaskCardItem(
                     Text(
                         text = task.formattedDateTime,
                         fontSize = 12.sp,
-                        color = Color(0xFF94A3B8)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -108,7 +121,7 @@ fun TaskCardItem(
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "Gấp",
+                        text = stringResource(R.string.task_urgent),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFFEF4444)
@@ -120,7 +133,7 @@ fun TaskCardItem(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = Color(0xFFCBD5E1),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -140,11 +153,11 @@ fun CustomBottomBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.surface)
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.surface,
             shadowElevation = 10.dp
         ) {
             Column(
@@ -201,16 +214,20 @@ fun CustomBottomBar(
                 .align(Alignment.TopCenter)
                 .offset(y = (-18).dp)
                 .size(54.dp)
-                .shadow(elevation = 10.dp, shape = CircleShape, spotColor = Color(0x662F69FE))
+                .shadow(
+                    elevation = 10.dp,
+                    shape = CircleShape,
+                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                )
                 .clip(CircleShape)
-                .background(Color(0xFF2F69FE))
+                .background(MaterialTheme.colorScheme.primary)
                 .clickable { onAddClick() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.Add,
-                contentDescription = "Thêm công việc",
-                tint = Color.White,
+                contentDescription = stringResource(R.string.nav_add_task),
+                tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(28.dp)
             )
         }
@@ -224,6 +241,12 @@ fun BottomNavItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val label = stringResource(tab.labelResId)
+    val itemColor = if (isSelected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
@@ -234,16 +257,16 @@ fun BottomNavItem(
     ) {
         Icon(
             imageVector = tab.icon,
-            contentDescription = tab.label,
-            tint = if (isSelected) Color(0xFF2F69FE) else Color(0xFF94A3B8),
+            contentDescription = label,
+            tint = itemColor,
             modifier = Modifier.size(22.dp)
         )
         Spacer(modifier = Modifier.height(3.dp))
         Text(
-            text = tab.label,
+            text = label,
             fontSize = 11.sp,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (isSelected) Color(0xFF2F69FE) else Color(0xFF94A3B8),
+            color = itemColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
