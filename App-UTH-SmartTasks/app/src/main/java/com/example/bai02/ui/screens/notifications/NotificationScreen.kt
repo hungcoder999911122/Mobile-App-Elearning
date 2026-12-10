@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -38,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.bai02.R
 import com.example.bai02.data.model.NotificationItem
 import com.example.bai02.data.model.NotificationType
 import com.example.bai02.data.model.NotificationUiState
@@ -100,16 +102,20 @@ fun NotificationScreenContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Thông báo",
-                color = NotificationTextPrimary,
+                text = stringResource(R.string.notifications_title),
+                color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold
             )
 
             if (!uiState.isEmpty) {
                 Text(
-                    text = "Đánh dấu đã đọc",
-                    color = if (uiState.hasUnread) NotificationPrimaryBlue else NotificationTextMuted,
+                    text = stringResource(R.string.notifications_mark_all_read),
+                    color = if (uiState.hasUnread) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier
@@ -159,8 +165,8 @@ private fun NotificationListView(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, Color(0xFFEFF2F7)),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 shadowElevation = 2.dp
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -173,7 +179,7 @@ private fun NotificationListView(
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 16.dp),
                                 thickness = 1.dp,
-                                color = Color(0xFFF1F5F9)
+                                color = MaterialTheme.colorScheme.outlineVariant
                             )
                         }
                     }
@@ -224,7 +230,7 @@ private fun NotificationRow(
             ) {
                 Text(
                     text = item.title,
-                    color = NotificationTextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
@@ -235,7 +241,7 @@ private fun NotificationRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = item.timeText,
-                        color = NotificationTextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp
                     )
                     if (item.isUnread) {
@@ -244,7 +250,7 @@ private fun NotificationRow(
                             modifier = Modifier
                                 .size(7.dp)
                                 .clip(CircleShape)
-                                .background(NotificationPrimaryBlue)
+                                .background(MaterialTheme.colorScheme.primary)
                         )
                     }
                 }
@@ -254,7 +260,7 @@ private fun NotificationRow(
 
             Text(
                 text = item.message,
-                color = NotificationTextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp,
                 lineHeight = 18.sp
             )
@@ -283,13 +289,13 @@ private fun NotificationEmptyView(
                 modifier = Modifier
                     .size(96.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFEDF3FF)),
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Notifications,
                     contentDescription = null,
-                    tint = NotificationPrimaryBlue,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(42.dp)
                 )
             }
@@ -316,8 +322,8 @@ private fun NotificationEmptyView(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "Chưa có thông báo nào",
-            color = NotificationTextPrimary,
+            text = stringResource(R.string.notifications_empty_title),
+            color = MaterialTheme.colorScheme.onBackground,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
@@ -326,8 +332,8 @@ private fun NotificationEmptyView(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Khi có việc sắp đến hạn, quá hạn hoặc lời nhắc, bạn sẽ thấy chúng ở đây.",
-            color = NotificationTextSecondary,
+            text = stringResource(R.string.notifications_empty_subtitle),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 14.sp,
             lineHeight = 20.sp,
             textAlign = TextAlign.Center
@@ -339,8 +345,8 @@ private fun NotificationEmptyView(
             onClick = onAddNewTaskClick,
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = NotificationPrimaryBlue,
-                contentColor = Color.White
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
         ) {
@@ -351,7 +357,7 @@ private fun NotificationEmptyView(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "Thêm việc cần làm",
+                text = stringResource(R.string.notifications_empty_add_task),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -361,8 +367,8 @@ private fun NotificationEmptyView(
 
         TextButton(onClick = onNavigateToSettings) {
             Text(
-                text = "Cài đặt nhắc việc",
-                color = NotificationPrimaryBlue,
+                text = stringResource(R.string.notifications_empty_settings),
+                color = MaterialTheme.colorScheme.primary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium
             )

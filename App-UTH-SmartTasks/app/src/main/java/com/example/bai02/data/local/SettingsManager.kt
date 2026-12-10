@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.bai02.data.model.AppLanguageRegistry
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -107,7 +108,7 @@ class SettingsManager(context: Context) : SettingsStorage {
 
     companion object {
         const val DEFAULT_ACCENT_COLOR = "#2196F3"
-        const val DEFAULT_LANGUAGE = "vi"
+        const val DEFAULT_LANGUAGE = AppLanguageRegistry.DEFAULT_LANGUAGE_CODE
 
         val SUPPORTED_ACCENT_COLORS = listOf(
             "#2196F3", // Xanh dương
@@ -116,7 +117,8 @@ class SettingsManager(context: Context) : SettingsStorage {
             "#9C27B0"  // Tím
         )
 
-        val SUPPORTED_LANGUAGES = listOf("vi", "en")
+        val SUPPORTED_LANGUAGES: List<String>
+            get() = AppLanguageRegistry.supportedCodes
 
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         private val KEY_ACCENT_COLOR = stringPreferencesKey("accent_color")
@@ -134,14 +136,8 @@ class SettingsManager(context: Context) : SettingsStorage {
             }
         }
 
-        internal fun normalizeLanguageCode(code: String?): String {
-            val normalized = code?.trim()?.lowercase()
-            return if (normalized != null && SUPPORTED_LANGUAGES.contains(normalized)) {
-                normalized
-            } else {
-                DEFAULT_LANGUAGE
-            }
-        }
+        internal fun normalizeLanguageCode(code: String?): String =
+            AppLanguageRegistry.normalizeCode(code)
 
         internal fun mapPreferencesToSettings(prefs: Preferences): AppSettings = AppSettings(
             themeMode = ThemeMode.fromValue(prefs[KEY_THEME_MODE]),

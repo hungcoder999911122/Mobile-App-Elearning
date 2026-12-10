@@ -27,12 +27,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.example.bai02.R
 import com.example.bai02.data.model.HomeUiState
 import com.example.bai02.data.model.Task
 import com.example.bai02.data.model.TaskFilterType
@@ -61,7 +63,12 @@ fun TaskListContent(
 
         // 1. HEADER: Tiêu đề "Danh sách" và thống kê "X việc chưa xong"
         item {
-            TaskListHeader(uncompletedCountText = uiState.uncompletedCountText)
+            TaskListHeader(
+                uncompletedCountText = stringResource(
+                    R.string.tasks_uncompleted_count,
+                    uiState.tasks.count { !it.isCompleted }
+                )
+            )
         }
 
         item { Spacer(modifier = Modifier.height(18.dp)) }
@@ -98,7 +105,7 @@ fun TaskListContent(
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(
-                            color = Color(0xFF2F69FE),
+                            color = MaterialTheme.colorScheme.primary,
                             strokeWidth = 3.dp
                         )
                     }
@@ -117,7 +124,7 @@ fun TaskListContent(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Không thể tải danh sách công việc!",
+                            text = stringResource(R.string.home_load_error),
                             color = Color(0xFFD32F2F),
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
@@ -125,16 +132,16 @@ fun TaskListContent(
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = uiState.errorMessage ?: "",
-                            color = Color.Gray,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 13.sp
                         )
                         Spacer(modifier = Modifier.height(14.dp))
                         Button(
                             onClick = onRetryClick,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2F69FE)),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                             shape = RoundedCornerShape(10.dp)
                         ) {
-                            Text("Thử lại")
+                            Text(stringResource(R.string.common_retry))
                         }
                     }
                 }
@@ -151,10 +158,10 @@ fun TaskListContent(
                     ) {
                         Text(
                             text = if (uiState.searchQuery.isNotBlank())
-                                "Không tìm thấy công việc nào khớp với \"${uiState.searchQuery}\""
+                                stringResource(R.string.tasks_empty_search, uiState.searchQuery)
                             else
-                                "Không có công việc nào trong mục này!",
-                            color = Color(0xFF94A3B8),
+                                stringResource(R.string.tasks_empty_filter),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 14.sp
                         )
                     }
@@ -166,7 +173,7 @@ fun TaskListContent(
                 // --- NHÓM 1: CẦN LÀM ---
                 if (uiState.todoTasks.isNotEmpty()) {
                     item {
-                        TaskSectionTitle(title = "CẦN LÀM")
+                        TaskSectionTitle(title = stringResource(R.string.tasks_section_todo))
                         Spacer(modifier = Modifier.height(10.dp))
                     }
 
@@ -184,7 +191,7 @@ fun TaskListContent(
                 if (uiState.completedTasks.isNotEmpty()) {
                     item {
                         Spacer(modifier = Modifier.height(14.dp))
-                        TaskSectionTitle(title = "ĐÃ XONG")
+                        TaskSectionTitle(title = stringResource(R.string.tasks_section_done))
                         Spacer(modifier = Modifier.height(10.dp))
                     }
 
@@ -220,15 +227,15 @@ fun TaskListHeader(uncompletedCountText: String) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Danh sách",
+            text = stringResource(R.string.tasks_title),
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF111827)
+            color = MaterialTheme.colorScheme.onBackground
         )
         Text(
             text = uncompletedCountText,
             fontSize = 13.sp,
-            color = Color(0xFF6B7280)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -247,16 +254,16 @@ fun TaskSearchBar(
         modifier = Modifier.fillMaxWidth(),
         placeholder = {
             Text(
-                text = "Tìm công việc",
-                color = Color(0xFF94A3B8),
+                text = stringResource(R.string.tasks_search_placeholder),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 14.sp
             )
         },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Default.Search,
-                contentDescription = "Tìm kiếm",
-                tint = Color(0xFF94A3B8),
+                contentDescription = stringResource(R.string.tasks_search_desc),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )
         },
@@ -265,8 +272,8 @@ fun TaskSearchBar(
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Xóa từ khóa",
-                        tint = Color(0xFF94A3B8),
+                        contentDescription = stringResource(R.string.tasks_clear_search_desc),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -275,10 +282,10 @@ fun TaskSearchBar(
         shape = RoundedCornerShape(16.dp),
         singleLine = true,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = Color.White,
-            unfocusedContainerColor = Color.White,
-            focusedBorderColor = Color(0xFF2F69FE),
-            unfocusedBorderColor = Color(0xFFE2E8F0)
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
         )
     )
 }
@@ -300,10 +307,17 @@ fun TaskFilterChips(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
-                    .background(if (isSelected) Color(0xFF0F172A) else Color.White)
+                    .background(
+                        if (isSelected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.surface
+                    )
                     .then(
                         if (!isSelected) {
-                            Modifier.border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(20.dp))
+                            Modifier.border(
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant,
+                                RoundedCornerShape(20.dp)
+                            )
                         } else Modifier
                     )
                     .clickable { onSelectFilter(filter) }
@@ -314,7 +328,11 @@ fun TaskFilterChips(
                     text = filter.label,
                     fontSize = 13.sp,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (isSelected) Color.White else Color(0xFF475569)
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 )
             }
         }
@@ -330,7 +348,7 @@ fun TaskSectionTitle(title: String) {
         text = title,
         fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
-        color = Color(0xFF94A3B8),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         letterSpacing = 0.5.sp
     )
 }
@@ -349,7 +367,7 @@ fun TaskListItemCard(
             .fillMaxWidth()
             .clickable { onTaskClick() },
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
@@ -361,8 +379,14 @@ fun TaskListItemCard(
             // Nút Check tròn (Tích xanh nếu hoàn thành, vòng rỗng xám nếu chưa)
             Icon(
                 imageVector = if (task.isCompleted) Icons.Default.CheckCircle else Icons.Outlined.Circle,
-                contentDescription = if (task.isCompleted) "Đã hoàn thành" else "Chưa hoàn thành",
-                tint = if (task.isCompleted) Color(0xFF2F69FE) else Color(0xFFCBD5E1),
+                contentDescription = stringResource(
+                    if (task.isCompleted) R.string.task_completed_desc else R.string.task_uncompleted_desc
+                ),
+                tint = if (task.isCompleted) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant
+                },
                 modifier = Modifier
                     .size(24.dp)
                     .clip(CircleShape)
@@ -377,7 +401,11 @@ fun TaskListItemCard(
                     text = task.title,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (task.isCompleted) Color(0xFF94A3B8) else Color(0xFF1E293B),
+                    color = if (task.isCompleted) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
                     textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -407,7 +435,7 @@ fun TaskListItemCard(
                     Text(
                         text = task.formattedDateTime,
                         fontSize = 12.sp,
-                        color = Color(0xFF94A3B8)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -422,7 +450,7 @@ fun TaskListItemCard(
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "Gấp",
+                        text = stringResource(R.string.task_urgent),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFFEF4444)

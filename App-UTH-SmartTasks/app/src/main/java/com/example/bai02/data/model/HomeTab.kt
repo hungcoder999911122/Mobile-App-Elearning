@@ -1,35 +1,36 @@
 package com.example.bai02.data.model
 
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.bai02.R
 
 /**
  * Enum đóng gói các tab điều hướng dưới đáy (OOP - Type-safe Enumeration).
- * Khắc phục hiện tượng Primitive Obsession (dùng 0, 1, 2, 3 gây khó hiểu và dễ lỗi).
+ * Sử dụng @StringRes để hỗ trợ đa ngôn ngữ tự động khi đổi Locale.
  */
 enum class HomeTab(
-    val label: String,
+    @StringRes val labelResId: Int,
     val icon: ImageVector
 ) {
     HOME(
-        label = "Trang chủ",
+        labelResId = R.string.nav_home,
         icon = Icons.Default.Home
     ),
     TASKS(
-        label = "Danh sách",
+        labelResId = R.string.nav_tasks,
         icon = Icons.Default.FormatListBulleted
     ),
     NOTIFICATIONS(
-        label = "Thông báo",
+        labelResId = R.string.nav_notifications,
         icon = Icons.Outlined.Notifications
     ),
     SETTINGS(
-        label = "Cài đặt",
+        labelResId = R.string.nav_settings,
         icon = Icons.Default.Tune
     )
 }
-

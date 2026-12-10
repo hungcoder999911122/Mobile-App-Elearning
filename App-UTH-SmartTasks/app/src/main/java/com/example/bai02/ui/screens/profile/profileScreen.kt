@@ -21,11 +21,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.bai02.R
 import com.example.bai02.data.model.DayActivity
 import com.example.bai02.data.model.ProfileUiState
 import com.example.bai02.data.model.UserProfile
@@ -87,7 +89,7 @@ fun ProfileScreenContent(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = Color(0xFFF8F9FD),
+        containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.navigationBars,
         topBar = {
             ProfileTopAppBar(
@@ -200,14 +202,14 @@ fun ProfileTopAppBar(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBackIos,
-                contentDescription = "Quay lại Cài đặt",
-                tint = Color(0xFF2F69FE),
+                contentDescription = stringResource(R.string.nav_settings),
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(16.dp)
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-                text = "Cài đặt",
-                color = Color(0xFF2F69FE),
+                text = stringResource(R.string.nav_settings),
+                color = MaterialTheme.colorScheme.primary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -215,16 +217,16 @@ fun ProfileTopAppBar(
 
         // Tiêu đề chính giữa: "Hồ sơ"
         Text(
-            text = "Hồ sơ",
-            color = Color(0xFF111827),
+            text = stringResource(R.string.profile_title),
+            color = MaterialTheme.colorScheme.onBackground,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold
         )
 
         // Nút "Sửa" bên phải
         Text(
-            text = "Sửa",
-            color = Color(0xFF2F69FE),
+            text = stringResource(R.string.profile_edit),
+            color = MaterialTheme.colorScheme.primary,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
