@@ -1,10 +1,13 @@
 package com.example.bai02.ui.screens.home
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.bai02.data.local.UserProfileStorage
 import com.example.bai02.data.model.HomeTab
 import com.example.bai02.data.model.HomeUiState
 import com.example.bai02.data.model.TaskFilterType
+import com.example.bai02.data.model.WeeklyActivity
 import com.example.bai02.data.repository.NetworkTaskRepository
 import com.example.bai02.data.repository.TaskRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,7 +21,8 @@ import kotlinx.coroutines.launch
  * Kế thừa từ ViewModel() giúp dữ liệu sống sót qua các sự kiện cấu hình (Configuration Changes).
  */
 class HomeViewModel(
-    private val repository: TaskRepository = NetworkTaskRepository()
+    private val repository: TaskRepository = NetworkTaskRepository(),
+    private val profileStorage: UserProfileStorage? = null
 ) : ViewModel() {
 
     // 1. Quản lý trạng thái nội bộ với MutableStateFlow (Đóng gói Encapsulation)
@@ -30,6 +34,16 @@ class HomeViewModel(
     init {
         // Tự động tải danh sách công việc từ API ngay khi ViewModel được khởi tạo
         fetchTasks()
+        observeUserProfile()
+    }
+
+    private fun observeUserProfile() {
+        val storage = profileStorage ?: return
+        viewModelScope.launch {
+            storage.profileFlow.collect { user ->
+                _uiState.update { it.copy(user = user) }
+            }
+        }
     }
 
     /**
@@ -80,9 +94,15 @@ class HomeViewModel(
         // Cập nhật UI ngay lập tức
         _uiState.update { it.toggleTask(taskId) }
 
-        // Gọi PATCH lên server và đồng bộ repository
+        // Gọi PATCH lên server và đồng bộ repository + ghi nhận lịch sử hoàn thành theo ngày
         viewModelScope.launch {
             repository.updateTaskDone(taskId, newDone)
+            if (currentTask != null && currentTask.isCompleted != newDone) {
+                profileStorage?.recordTaskCompletion(
+                    dateKey = WeeklyActivity.todayDateKey(),
+                    delta = if (newDone) 1 else -1
+                )
+            }
         }
     }
 
@@ -105,6 +125,19 @@ class HomeViewModel(
      */
     fun onSelectFilter(filter: TaskFilterType) {
         _uiState.update { it.updateFilter(filter) }
+    }
+
+    class Factory(
+        private val repository: TaskRepository = NetworkTaskRepository(),
+        private val profileStorage: UserProfileStorage? = null
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(HomeViewModel::class.java)) {
+                return HomeViewModel(repository = repository, profileStorage = profileStorage) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
     }
 }
 

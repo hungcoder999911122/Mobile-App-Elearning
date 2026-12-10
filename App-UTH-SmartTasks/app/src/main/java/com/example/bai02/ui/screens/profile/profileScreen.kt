@@ -21,13 +21,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bai02.R
+import com.example.bai02.data.local.UserProfileManager
+import com.example.bai02.data.local.UserProfileStorage
 import com.example.bai02.data.model.DayActivity
 import com.example.bai02.data.model.ProfileUiState
 import com.example.bai02.data.model.UserProfile
@@ -48,24 +52,37 @@ import com.example.bai02.data.repository.ProfileRepository
 @Composable
 fun ProfileScreen(
     modifier: Modifier = Modifier,
-    repository: ProfileRepository = remember { FakeProfileRepository() },
+    profileStorage: UserProfileStorage? = null,
     onNavigateBackToSettings: () -> Unit = {},
-    onEditProfileClick: () -> Unit = {},
     onLogoutClick: () -> Unit = {}
 ) {
-    var uiState by remember { mutableStateOf(repository.getProfileUiState()) }
+    val context = LocalContext.current
+    val resolvedStorage = remember(context, profileStorage) {
+        profileStorage ?: UserProfileManager(context.applicationContext)
+    }
+    val profileViewModel: ProfileViewModel = viewModel(
+        factory = ProfileViewModel.Factory(profileStorage = resolvedStorage)
+    )
+    val uiState by profileViewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        profileViewModel.refreshStats()
+    }
 
     ProfileScreenContent(
         uiState = uiState,
         modifier = modifier,
         onBackClick = onNavigateBackToSettings,
-        onEditClick = onEditProfileClick,
-        onChangeAvatarClick = { /* TODO: Chọn ảnh đại diện từ thư viện */ },
-        onSyncClick = {
-            uiState = repository.syncUserData()
+        onEditClick = profileViewModel::openEditDialog,
+        onChangeAvatarClick = profileViewModel::openEditDialog,
+        onSyncClick = profileViewModel::syncUserData,
+        onPrivacyClick = { /* Chưa triển khai trong phạm vi Issue #19 */ },
+        onLogoutClick = {
+            profileViewModel.onLogout()
+            onLogoutClick()
         },
-        onPrivacyClick = { /* TODO: Mở điều khoản quyền riêng tư */ },
-        onLogoutClick = onLogoutClick
+        onDismissEditDialog = profileViewModel::dismissEditDialog,
+        onSaveProfile = profileViewModel::saveProfile
     )
 }
 
@@ -81,9 +98,11 @@ fun ProfileScreenContent(
     onChangeAvatarClick: () -> Unit,
     onSyncClick: () -> Unit,
     onPrivacyClick: () -> Unit,
-    onLogoutClick: () -> Unit
+    onLogoutClick: () -> Unit,
+    onDismissEditDialog: () -> Unit = {},
+    onSaveProfile: (fullName: String, greetingName: String, email: String) -> Unit = { _, _, _ -> }
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val isDebuggable = (context.applicationInfo.flags and
         android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
@@ -133,8 +152,13 @@ fun ProfileScreenContent(
 
             // 4. Nhóm cài đặt: Đồng bộ dữ liệu & Quyền riêng tư
             item {
+                val syncTimeText = if (uiState.lastSyncTimeMillis != null) {
+                    stringResource(R.string.profile_sync_just_now)
+                } else {
+                    stringResource(R.string.profile_sync_never)
+                }
                 SettingsActionCard(
-                    lastSyncTime = uiState.lastSyncTimeText,
+                    lastSyncTime = syncTimeText,
                     onSyncClick = onSyncClick,
                     onPrivacyClick = onPrivacyClick
                 )
@@ -170,6 +194,14 @@ fun ProfileScreenContent(
 
             item { Spacer(modifier = Modifier.height(32.dp)) }
         }
+    }
+
+    if (uiState.isEditDialogVisible) {
+        EditProfileDialog(
+            user = uiState.user,
+            onDismiss = onDismissEditDialog,
+            onSave = onSaveProfile
+        )
     }
 }
 
@@ -258,12 +290,12 @@ fun ProfileHeaderSection(
                 modifier = Modifier
                     .size(92.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFE0E7FE)),
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = user.initials,
-                    color = Color(0xFF2F69FE),
+                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 32.sp
                 )
@@ -275,15 +307,15 @@ fun ProfileHeaderSection(
                     .align(Alignment.BottomEnd)
                     .size(30.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF2F69FE))
-                    .border(2.dp, Color.White, CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
                     .clickable { onChangeAvatarClick() },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.CameraAlt,
-                    contentDescription = "Đổi ảnh đại diện",
-                    tint = Color.White,
+                    contentDescription = stringResource(R.string.profile_change_avatar_desc),
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(15.dp)
                 )
             }
@@ -296,16 +328,16 @@ fun ProfileHeaderSection(
             text = user.fullName,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF111827)
+            color = MaterialTheme.colorScheme.onBackground
         )
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        // Email người dùng
+        // Email hoặc trạng thái chưa liên kết tài khoản
         Text(
-            text = user.email,
+            text = user.email.ifBlank { stringResource(R.string.profile_guest_unlinked) },
             fontSize = 13.sp,
-            color = Color(0xFF6B7280)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -327,7 +359,7 @@ fun ProfileHeaderSection(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Đã liên kết tài khoản Google",
+                        text = stringResource(R.string.profile_google_linked),
                         color = Color(0xFF16A34A),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
@@ -339,7 +371,7 @@ fun ProfileHeaderSection(
 }
 
 /**
- * 3. Hàng 3 thẻ thống kê: "Việc đã xong", "Chuỗi liên tiếp", "Đúng hạn"
+ * 3. Hàng 3 thẻ thống kê: "Việc đã xong", "Đang chờ", "Hoàn thành"
  */
 @Composable
 fun StatsRowSection(stats: UserStats) {
@@ -349,17 +381,17 @@ fun StatsRowSection(stats: UserStats) {
     ) {
         StatItemCard(
             value = stats.completedTasksText,
-            label = "Việc đã xong",
+            label = stringResource(R.string.profile_stat_completed),
             modifier = Modifier.weight(1f)
         )
         StatItemCard(
-            value = stats.streakText,
-            label = "Chuỗi liên tiếp",
+            value = stats.pendingTasksText,
+            label = stringResource(R.string.profile_stat_pending),
             modifier = Modifier.weight(1f)
         )
         StatItemCard(
-            value = stats.onTimeText,
-            label = "Đúng hạn",
+            value = stats.completionPercentageText,
+            label = stringResource(R.string.profile_stat_completion_rate),
             modifier = Modifier.weight(1f)
         )
     }
@@ -374,7 +406,7 @@ fun StatItemCard(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
@@ -387,7 +419,7 @@ fun StatItemCard(
                 text = value,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF111827),
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -395,7 +427,7 @@ fun StatItemCard(
             Text(
                 text = label,
                 fontSize = 11.sp,
-                color = Color(0xFF94A3B8),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -411,32 +443,30 @@ fun WeeklyActivityCard(weeklyActivity: WeeklyActivity) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
-            // Tiêu đề card và tóm tắt số lượng (18/22 việc)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Tuần này",
+                    text = stringResource(R.string.profile_weekly_title),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF111827)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = weeklyActivity.summaryText,
+                    text = stringResource(R.string.profile_weekly_summary, weeklyActivity.totalCompleted),
                     fontSize = 13.sp,
-                    color = Color(0xFF6B7280)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Biểu đồ cột 7 ngày trong tuần
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -464,14 +494,12 @@ fun DayBarItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Bottom
     ) {
-        // Cột màu đại diện cho số lượng việc
         val barColor = when {
-            day.isCurrentDay -> Color(0xFF2F69FE)   // Ngày hôm nay (T3): Xanh đậm nổi bật
-            day.isPastDay -> Color(0xFFB4C6FC)      // Ngày đã qua: Xanh nhạt
-            else -> Color(0xFFE2E8F0)               // Các ngày còn lại: Xám nhạt
+            day.isCurrentDay -> MaterialTheme.colorScheme.primary
+            day.isPastDay && day.completedCount > 0 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+            else -> MaterialTheme.colorScheme.outlineVariant
         }
 
-        // Vùng chiều cao cố định dành riêng cho thanh cột để không đẩy lệch nhãn ngày bên dưới
         Box(
             modifier = Modifier.height(72.dp),
             contentAlignment = Alignment.BottomCenter
@@ -479,7 +507,7 @@ fun DayBarItem(
             Box(
                 modifier = Modifier
                     .width(16.dp)
-                    .fillMaxHeight(barHeightFraction.coerceIn(0.18f, 1f))
+                    .fillMaxHeight(barHeightFraction.coerceIn(0.12f, 1f))
                     .clip(RoundedCornerShape(6.dp))
                     .background(barColor)
             )
@@ -487,12 +515,15 @@ fun DayBarItem(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Nhãn ngày bên dưới (T2, T3, T4...)
         Text(
             text = day.dayLabel,
             fontSize = 11.sp,
             fontWeight = if (day.isCurrentDay) FontWeight.Bold else FontWeight.Normal,
-            color = if (day.isCurrentDay) Color(0xFF111827) else Color(0xFF94A3B8)
+            color = if (day.isCurrentDay) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
         )
     }
 }
@@ -509,11 +540,10 @@ fun SettingsActionCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
-            // Mục 1: Đồng bộ dữ liệu
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -524,31 +554,30 @@ fun SettingsActionCard(
                 Icon(
                     imageVector = Icons.Default.Sync,
                     contentDescription = null,
-                    tint = Color(0xFF64748B),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "Đồng bộ dữ liệu",
+                    text = stringResource(R.string.profile_sync_data),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color(0xFF1E293B),
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = lastSyncTime,
                     fontSize = 13.sp,
-                    color = Color(0xFF94A3B8)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             HorizontalDivider(
-                color = Color(0xFFF1F5F9),
+                color = MaterialTheme.colorScheme.outlineVariant,
                 thickness = 1.dp,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
 
-            // Mục 2: Quyền riêng tư
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -559,21 +588,21 @@ fun SettingsActionCard(
                 Icon(
                     imageVector = Icons.Outlined.Lock,
                     contentDescription = null,
-                    tint = Color(0xFF64748B),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "Quyền riêng tư",
+                    text = stringResource(R.string.profile_privacy),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color(0xFF1E293B),
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = Color(0xFFCBD5E1),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -591,7 +620,7 @@ fun LogoutButton(onLogoutClick: () -> Unit) {
             .fillMaxWidth()
             .clickable { onLogoutClick() },
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
@@ -603,19 +632,78 @@ fun LogoutButton(onLogoutClick: () -> Unit) {
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.Logout,
-                contentDescription = "Đăng xuất",
+                contentDescription = stringResource(R.string.profile_logout),
                 tint = Color(0xFFDC2626),
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Đăng xuất",
+                text = stringResource(R.string.profile_logout),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFFDC2626)
             )
         }
     }
+}
+
+/**
+ * Dialog chỉnh sửa thông tin cá nhân lưu vào local DataStore.
+ */
+@Composable
+private fun EditProfileDialog(
+    user: UserProfile,
+    onDismiss: () -> Unit,
+    onSave: (fullName: String, greetingName: String, email: String) -> Unit
+) {
+    var fullName by remember(user.fullName) { mutableStateOf(user.fullName) }
+    var greetingName by remember(user.greetingName) { mutableStateOf(user.greetingName) }
+    var email by remember(user.email) { mutableStateOf(user.email) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.profile_edit_dialog_title),
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = fullName,
+                    onValueChange = { fullName = it },
+                    label = { Text(stringResource(R.string.profile_edit_full_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = greetingName,
+                    onValueChange = { greetingName = it },
+                    label = { Text(stringResource(R.string.profile_edit_greeting_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text(stringResource(R.string.profile_edit_email)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(fullName, greetingName, email) }) {
+                Text(stringResource(R.string.common_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        }
+    )
 }
 
 // =========================================================================

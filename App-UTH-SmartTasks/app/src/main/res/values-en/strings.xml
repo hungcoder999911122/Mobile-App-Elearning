@@ -64,7 +64,26 @@
     <string name="notifications_empty_add_task">Add a task</string>
     <string name="notifications_empty_settings">Reminder settings</string>
 
-    <!-- Profile Top Bar -->
+    <!-- Profile Screen -->
     <string name="profile_title">Profile</string>
     <string name="profile_edit">Edit</string>
+    <string name="profile_change_avatar_desc">Change avatar</string>
+    <string name="profile_guest_unlinked">Account not linked</string>
+    <string name="profile_google_linked">Google account linked</string>
+    <string name="profile_stat_completed">Completed</string>
+    <string name="profile_stat_pending">Pending</string>
+    <string name="profile_stat_completion_rate">Rate</string>
+    <string name="profile_weekly_title">This week</string>
+    <string name="profile_weekly_summary">%1$d tasks</string>
+    <string name="profile_sync_data">Sync data</string>
+    <string name="profile_sync_just_now">Just now</string>
+    <string name="profile_sync_never">Not synced</string>
+    <string name="profile_privacy">Privacy</string>
+    <string name="profile_logout">Log out</string>
+    <string name="profile_edit_dialog_title">Edit profile</string>
+    <string name="profile_edit_full_name">Display name</string>
+    <string name="profile_edit_greeting_name">Home greeting</string>
+    <string name="profile_edit_email">Email</string>
+    <string name="common_save">Save</string>
+    <string name="common_cancel">Cancel</string>
 </resources>

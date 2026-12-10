@@ -6,7 +6,7 @@ package com.example.bai02.data.model
  * đảm bảo tính nhất quán của dữ liệu (Data Consistency).
  */
 data class HomeUiState(
-    val user: UserProfile = UserProfile(customInitials = "MA", fullName = "UTH", greetingName = "UTH!"),
+    val user: UserProfile = UserProfile(),
     val dateText: String = "Thứ Ba, 20 tháng 10",
     val hasUnreadNotifications: Boolean = true,
     val categories: List<TaskCategory> = TaskCategory.getDefaultCategories(),

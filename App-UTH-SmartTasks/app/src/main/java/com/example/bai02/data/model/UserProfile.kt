@@ -2,19 +2,20 @@ package com.example.bai02.data.model
 
 /**
  * Lớp đại diện cho thông tin người dùng trong ứng dụng (OOP - Encapsulation).
- * Đóng gói dữ liệu và tự động tính toán các thông tin hiển thị như Initials (chữ viết tắt avatar).
+ * Mặc định ở trạng thái Khách ("Khách" -> chữ cái đầu "K") khi chưa liên kết tài khoản.
  */
 data class UserProfile(
-    val id: String = "user_01",
-    val fullName: String = "Minh Anh",
-    val email: String = "minhanh@gmail.com",
-    val isGoogleLinked: Boolean = true,
-    val greetingName: String = "UTH!",
+    val id: String = "guest_user",
+    val fullName: String = "Khách",
+    val email: String = "",
+    val isGoogleLinked: Boolean = false,
+    val greetingName: String = "Khách!",
     val customInitials: String? = null
 ) {
     /**
-     * Thuộc tính tính toán (Computed Property):
-     * Tự động lấy chữ cái đầu đại diện cho avatar (VD: "Minh Anh" -> "MA").
+     * Tự động lấy chữ cái đầu đại diện cho avatar:
+     * - 2 từ trở lên: lấy chữ đầu của từ đầu và từ cuối (VD: "Minh Anh" -> "MA").
+     * - 1 từ: lấy chữ cái đầu tiên (VD: "Khách" -> "K").
      */
     val initials: String
         get() = customInitials ?: calculateInitials(fullName)
@@ -23,8 +24,8 @@ data class UserProfile(
         val parts = name.trim().split("\\s+".toRegex()).filter { it.isNotEmpty() }
         return when {
             parts.size >= 2 -> "${parts.first().first()}${parts.last().first()}".uppercase()
-            name.length >= 2 -> name.take(2).uppercase()
-            else -> name.uppercase().ifEmpty { "U" }
+            parts.size == 1 -> parts.first().first().uppercase()
+            else -> "K"
         }
     }
 

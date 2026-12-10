@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import com.example.bai02.data.local.AppSettings
 import com.example.bai02.data.local.LocaleHelper
 import com.example.bai02.data.local.SettingsManager
+import com.example.bai02.data.local.UserProfileManager
 import com.example.bai02.navigation.AppNavigation
 import com.example.bai02.ui.theme.Bai01Theme
 import com.google.firebase.Firebase
@@ -79,6 +80,9 @@ class MainActivity : AppCompatActivity() {
             val settingsManager = remember(applicationContext) {
                 SettingsManager(applicationContext)
             }
+            val profileManager = remember(applicationContext) {
+                UserProfileManager(applicationContext)
+            }
             val initialSettings by produceState<AppSettings?>(initialValue = null, settingsManager) {
                 value = settingsManager.getInitialSettings()
             }
@@ -95,7 +99,10 @@ class MainActivity : AppCompatActivity() {
                     themeMode = appSettings.themeMode,
                     accentColorHex = appSettings.accentColorHex
                 ) {
-                    AppNavigation(settingsManager = settingsManager)
+                    AppNavigation(
+                        settingsManager = settingsManager,
+                        profileStorage = profileManager
+                    )
                 }
             }
         }
