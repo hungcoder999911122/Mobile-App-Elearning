@@ -64,7 +64,26 @@
     <string name="notifications_empty_add_task">Thêm việc cần làm</string>
     <string name="notifications_empty_settings">Cài đặt nhắc việc</string>
 
-    <!-- Profile Top Bar -->
+    <!-- Profile Screen -->
     <string name="profile_title">Hồ sơ</string>
     <string name="profile_edit">Sửa</string>
+    <string name="profile_change_avatar_desc">Đổi ảnh đại diện</string>
+    <string name="profile_guest_unlinked">Chưa liên kết tài khoản</string>
+    <string name="profile_google_linked">Đã liên kết tài khoản Google</string>
+    <string name="profile_stat_completed">Việc đã xong</string>
+    <string name="profile_stat_pending">Đang chờ</string>
+    <string name="profile_stat_completion_rate">Hoàn thành</string>
+    <string name="profile_weekly_title">Tuần này</string>
+    <string name="profile_weekly_summary">%1$d việc</string>
+    <string name="profile_sync_data">Đồng bộ dữ liệu</string>
+    <string name="profile_sync_just_now">Vừa xong</string>
+    <string name="profile_sync_never">Chưa đồng bộ</string>
+    <string name="profile_privacy">Quyền riêng tư</string>
+    <string name="profile_logout">Đăng xuất</string>
+    <string name="profile_edit_dialog_title">Chỉnh sửa hồ sơ</string>
+    <string name="profile_edit_full_name">Tên hiển thị</string>
+    <string name="profile_edit_greeting_name">Lời chào trên Trang chủ</string>
+    <string name="profile_edit_email">Email</string>
+    <string name="common_save">Lưu</string>
+    <string name="common_cancel">Hủy</string>
 </resources>

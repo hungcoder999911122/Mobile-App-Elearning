@@ -35,11 +35,11 @@ class FirebaseAuthRepository : AuthRepository {
             .addOnSuccessListener { result ->
                 val user = result.user
                 val profile = UserProfile(
-                    id = user?.uid ?: "guest_id",
-                    fullName = "Minh Anh",
-                    email = "minhanh@gmail.com",
+                    id = user?.uid ?: "guest_user",
+                    fullName = "Khách",
+                    email = "",
                     isGoogleLinked = false,
-                    greetingName = "Minh Anh!"
+                    greetingName = "Khách!"
                 )
                 onSuccess(profile)
             }
@@ -60,12 +60,14 @@ class FirebaseAuthRepository : AuthRepository {
     override fun getUserProfile(): UserProfile {
         val user = auth.currentUser
         return if (user != null) {
+            val resolvedName = user.displayName?.takeIf { it.isNotBlank() } ?: "Khách"
+            val resolvedEmail = user.email ?: ""
             UserProfile(
                 id = user.uid,
-                fullName = user.displayName ?: "Minh Anh",
-                email = user.email ?: "minhanh@gmail.com",
-                isGoogleLinked = user.email != null,
-                greetingName = (user.displayName ?: "Minh Anh") + "!"
+                fullName = resolvedName,
+                email = resolvedEmail,
+                isGoogleLinked = !user.isAnonymous && resolvedEmail.isNotBlank(),
+                greetingName = "$resolvedName!"
             )
         } else {
             UserProfile()

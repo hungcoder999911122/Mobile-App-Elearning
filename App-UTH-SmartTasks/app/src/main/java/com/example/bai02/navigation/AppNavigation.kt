@@ -19,6 +19,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bai02.data.local.AppSessionManager
 import com.example.bai02.data.local.SettingsManager
 import com.example.bai02.data.local.SettingsStorage
+import com.example.bai02.data.local.UserProfileManager
+import com.example.bai02.data.local.UserProfileStorage
 import com.example.bai02.data.repository.AuthRepository
 import com.example.bai02.data.repository.FirebaseAuthRepository
 import com.example.bai02.data.repository.NetworkTaskRepository
@@ -107,10 +109,16 @@ internal fun resolveStartDestination(
 @Composable
 fun AppNavigation(
     navViewModel: AppNavigationViewModel = viewModel(),
-    homeViewModel: HomeViewModel = viewModel(),
-    settingsManager: SettingsStorage? = null
+    settingsManager: SettingsStorage? = null,
+    profileStorage: UserProfileStorage? = null
 ) {
     val context = LocalContext.current
+    val resolvedProfileStorage = remember(context, profileStorage) {
+        profileStorage ?: UserProfileManager(context.applicationContext)
+    }
+    val homeViewModel: HomeViewModel = viewModel(
+        factory = HomeViewModel.Factory(profileStorage = resolvedProfileStorage)
+    )
     val sessionManager = remember(context) { AppSessionManager(context) }
     val authRepository: AuthRepository = remember { FirebaseAuthRepository() }
     val navigator = navViewModel.navigator
@@ -215,11 +223,9 @@ fun AppNavigation(
             // 6. Màn hình Hồ sơ cá nhân (Profile)
             AppScreen.Profile -> {
                 ProfileScreen(
+                    profileStorage = resolvedProfileStorage,
                     onNavigateBackToSettings = {
                         navigator.popBackStack()
-                    },
-                    onEditProfileClick = {
-                        // TODO: Mở màn hình chỉnh sửa hồ sơ
                     },
                     onLogoutClick = {
                         authRepository.signOut()
@@ -232,7 +238,10 @@ fun AppNavigation(
 
             // 7. Màn hình Chi tiết công việc (Detail)
             is AppScreen.Detail -> {
-                val detailViewModel: DetailViewModel = viewModel(key = "detail_${screen.taskId}")
+                val detailViewModel: DetailViewModel = viewModel(
+                    key = "detail_${screen.taskId}",
+                    factory = DetailViewModel.Factory(profileStorage = resolvedProfileStorage)
+                )
                 DetailScreen(
                     taskId = screen.taskId,
                     fromScreenName = screen.fromScreenName,

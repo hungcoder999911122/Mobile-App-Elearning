@@ -1,10 +1,13 @@
 package com.example.bai02.ui.screens.detail
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.bai02.data.local.UserProfileStorage
 import com.example.bai02.data.model.DetailUiState
 import com.example.bai02.data.model.Subtask
 import com.example.bai02.data.model.SubtaskDto
+import com.example.bai02.data.model.WeeklyActivity
 import com.example.bai02.data.repository.NetworkTaskRepository
 import com.example.bai02.data.repository.TaskRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +20,8 @@ import kotlinx.coroutines.launch
  * ViewModel quản lý logic và trạng thái của màn hình Chi tiết công việc (DetailScreen).
  */
 class DetailViewModel(
-    private val repository: TaskRepository = NetworkTaskRepository()
+    private val repository: TaskRepository = NetworkTaskRepository(),
+    private val profileStorage: UserProfileStorage? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DetailUiState(isLoading = true))
@@ -73,6 +77,12 @@ class DetailViewModel(
             val result = repository.updateTaskDone(currentTask.id, newDoneState)
             result.onSuccess { updatedTask ->
                 _uiState.update { it.copy(task = updatedTask, isUpdating = false) }
+                if (currentTask.isCompleted != newDoneState) {
+                    profileStorage?.recordTaskCompletion(
+                        dateKey = WeeklyActivity.todayDateKey(),
+                        delta = if (newDoneState) 1 else -1
+                    )
+                }
             }.onFailure { exception ->
                 // Nếu gọi API thất bại, rollback lại trạng thái cũ
                 _uiState.update {
@@ -200,6 +210,19 @@ class DetailViewModel(
                     )
                 }
             }
+        }
+    }
+
+    class Factory(
+        private val repository: TaskRepository = NetworkTaskRepository(),
+        private val profileStorage: UserProfileStorage? = null
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(DetailViewModel::class.java)) {
+                return DetailViewModel(repository = repository, profileStorage = profileStorage) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
     }
 }

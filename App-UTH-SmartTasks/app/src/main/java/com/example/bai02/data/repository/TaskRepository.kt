@@ -77,7 +77,7 @@ class NetworkTaskRepository(
 
     override fun getInitialHomeUiState(): HomeUiState {
         return HomeUiState(
-            user = UserProfile(fullName = "UTH", greetingName = "UTH!", customInitials = "MA"),
+            user = UserProfile(),
             dateText = "Thứ Ba, 20 tháng 10",
             hasUnreadNotifications = true,
             categories = TaskCategory.getDefaultCategories(),
