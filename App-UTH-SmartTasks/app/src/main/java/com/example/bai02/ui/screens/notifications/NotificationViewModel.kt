@@ -1,9 +1,11 @@
 package com.example.bai02.ui.screens.notifications
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.bai02.data.model.NotificationItem
 import com.example.bai02.data.model.NotificationUiState
+import com.example.bai02.data.repository.NotificationRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,30 +15,48 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * ViewModel quản lý danh sách thông báo và logic tự động làm rỗng sau 10 giây theo mô hình MVVM.
+ * ViewModel quản lý danh sách thông báo.
+ * Khi có [notificationRepository] (Room), dữ liệu được quan sát qua Flow và lưu bền vững.
  */
 class NotificationViewModel(
     initialNotifications: List<NotificationItem> = NotificationItem.getSampleNotifications(),
-    private val autoClearDelayMillis: Long = DEFAULT_AUTO_CLEAR_DELAY_MS
+    private val autoClearDelayMillis: Long = DEFAULT_AUTO_CLEAR_DELAY_MS,
+    private val notificationRepository: NotificationRepository? = null
 ) : ViewModel() {
 
     constructor() : this(
         initialNotifications = NotificationItem.getSampleNotifications(),
-        autoClearDelayMillis = DEFAULT_AUTO_CLEAR_DELAY_MS
+        autoClearDelayMillis = DEFAULT_AUTO_CLEAR_DELAY_MS,
+        notificationRepository = null
     )
 
     private val _uiState = MutableStateFlow(
-        NotificationUiState(notifications = initialNotifications)
+        NotificationUiState(
+            notifications = if (notificationRepository != null) emptyList() else initialNotifications
+        )
     )
     val uiState: StateFlow<NotificationUiState> = _uiState.asStateFlow()
 
     private var autoClearJob: Job? = null
 
+    init {
+        observeRoomNotifications()
+    }
+
+    private fun observeRoomNotifications() {
+        val repo = notificationRepository ?: return
+        viewModelScope.launch {
+            repo.notificationsFlow.collect { list ->
+                _uiState.update { it.copy(notifications = list) }
+            }
+        }
+    }
+
     /**
-     * Bắt đầu đếm ngược 10 giây khi người dùng mở tab Thông báo lần đầu.
-     * Sau 10 giây, danh sách thông báo được đưa về rỗng để UI tự chuyển sang Empty View.
+     * Chỉ giữ hành vi đếm ngược làm rỗng cho chế độ sample/test (khi chưa gắn Room).
      */
     fun onNotificationTabOpened() {
+        if (notificationRepository != null) return
         if (autoClearJob != null || _uiState.value.isEmpty) return
 
         autoClearJob = viewModelScope.launch {
@@ -45,22 +65,43 @@ class NotificationViewModel(
         }
     }
 
-    /**
-     * Đánh dấu tất cả thông báo là đã đọc.
-     */
     fun markAllAsRead() {
-        _uiState.update { it.markAllAsRead() }
+        if (notificationRepository != null) {
+            viewModelScope.launch {
+                notificationRepository.markAllAsRead()
+            }
+        } else {
+            _uiState.update { it.markAllAsRead() }
+        }
     }
 
-    /**
-     * Đánh dấu một thông báo cụ thể là đã đọc khi người dùng nhấn vào.
-     */
     fun markAsRead(notificationId: String) {
-        _uiState.update { it.markAsRead(notificationId) }
+        if (notificationRepository != null) {
+            viewModelScope.launch {
+                notificationRepository.markAsRead(notificationId)
+            }
+        } else {
+            _uiState.update { it.markAsRead(notificationId) }
+        }
+    }
+
+    class Factory(
+        private val notificationRepository: NotificationRepository
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(NotificationViewModel::class.java)) {
+                return NotificationViewModel(
+                    initialNotifications = emptyList(),
+                    autoClearDelayMillis = DEFAULT_AUTO_CLEAR_DELAY_MS,
+                    notificationRepository = notificationRepository
+                ) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
     }
 
     companion object {
         const val DEFAULT_AUTO_CLEAR_DELAY_MS = 10_000L
     }
 }
-

@@ -69,6 +69,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel(),
     notificationViewModel: NotificationViewModel = viewModel(),
     settingsStorage: SettingsStorage? = null,
+    onSyncNotificationSchedules: suspend () -> Unit = {},
     onAddNewTaskClick: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
     onTaskClick: (taskId: String, fromScreenName: String) -> Unit = { _, _ -> }
@@ -80,6 +81,7 @@ fun HomeScreen(
         uiState = uiState,
         notificationViewModel = notificationViewModel,
         settingsStorage = settingsStorage,
+        onSyncNotificationSchedules = onSyncNotificationSchedules,
         hasUnreadNotifications = notificationUiState.hasUnread,
         modifier = modifier,
         onToggleTask = { taskId ->
@@ -113,6 +115,7 @@ fun HomeScreenContent(
     modifier: Modifier = Modifier,
     notificationViewModel: NotificationViewModel? = null,
     settingsStorage: SettingsStorage? = null,
+    onSyncNotificationSchedules: suspend () -> Unit = {},
     hasUnreadNotifications: Boolean = uiState.hasUnreadNotifications,
     onToggleTask: (String) -> Unit,
     onSelectTab: (HomeTab) -> Unit,
@@ -183,6 +186,7 @@ fun HomeScreenContent(
                         modifier = Modifier.padding(paddingValues),
                         settingsStorage = settingsStorage,
                         userInitials = uiState.user.initials,
+                        onSyncNotificationSchedules = onSyncNotificationSchedules,
                         onNavigateToProfile = onNavigateToProfile
                     )
                 }

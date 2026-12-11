@@ -1,7 +1,9 @@
 package com.example.bai02.ui.screens.create
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.bai02.data.local.SettingsStorage
 import com.example.bai02.data.model.CreateTaskRequest
 import com.example.bai02.data.model.CreateTaskUiState
 import com.example.bai02.data.model.TaskCategory
@@ -9,6 +11,8 @@ import com.example.bai02.data.model.TaskDateOption
 import com.example.bai02.data.model.TaskPriority
 import com.example.bai02.data.repository.NetworkTaskRepository
 import com.example.bai02.data.repository.TaskRepository
+import com.example.bai02.worker.DeadlineCalculator
+import com.example.bai02.worker.NotificationScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,7 +25,9 @@ import java.util.Locale
  * cho màn hình CreateTaskScreen (kiến trúc MVVM).
  */
 class CreateTaskViewModel(
-    private val repository: TaskRepository = NetworkTaskRepository()
+    private val repository: TaskRepository = NetworkTaskRepository(),
+    private val notificationScheduler: NotificationScheduler? = null,
+    private val settingsStorage: SettingsStorage? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CreateTaskUiState())
@@ -110,7 +116,22 @@ class CreateTaskViewModel(
             }
 
             val result = repository.createTask(request)
-            result.onSuccess {
+            result.onSuccess { createdTask ->
+                if (request.remind) {
+                    val reminderEnabled = settingsStorage?.getInitialSettings()?.notifyReminder15m ?: true
+                    if (reminderEnabled) {
+                        val deadlineMillis = DeadlineCalculator.calculateDeadlineMillis(
+                            createdTask.date,
+                            createdTask.time
+                        )
+                        val reminderMillis = DeadlineCalculator.calculateReminderTimeMillis(deadlineMillis)
+                        notificationScheduler?.scheduleTaskReminder(
+                            taskId = createdTask.id,
+                            deadlineMillis = deadlineMillis,
+                            reminderTimeMillis = reminderMillis
+                        )
+                    }
+                }
                 _uiState.update {
                     it.copy(
                         isSubmitting = false,
@@ -127,6 +148,24 @@ class CreateTaskViewModel(
                     )
                 }
             }
+        }
+    }
+
+    class Factory(
+        private val repository: TaskRepository,
+        private val notificationScheduler: NotificationScheduler? = null,
+        private val settingsStorage: SettingsStorage? = null
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(CreateTaskViewModel::class.java)) {
+                return CreateTaskViewModel(
+                    repository = repository,
+                    notificationScheduler = notificationScheduler,
+                    settingsStorage = settingsStorage
+                ) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
     }
 }

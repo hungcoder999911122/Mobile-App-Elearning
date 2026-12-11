@@ -15,12 +15,17 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.example.bai02.data.local.AppDatabase
 import com.example.bai02.data.local.AppSettings
 import com.example.bai02.data.local.LocaleHelper
 import com.example.bai02.data.local.SettingsManager
 import com.example.bai02.data.local.UserProfileManager
+import com.example.bai02.data.repository.OfflineFirstTaskRepository
+import com.example.bai02.data.repository.RoomNotificationRepository
 import com.example.bai02.navigation.AppNavigation
 import com.example.bai02.ui.theme.Bai01Theme
+import com.example.bai02.worker.WorkManagerNotificationScheduler
+import kotlinx.coroutines.flow.first
 import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.analytics
@@ -83,6 +88,32 @@ class MainActivity : AppCompatActivity() {
             val profileManager = remember(applicationContext) {
                 UserProfileManager(applicationContext)
             }
+            val database = remember(applicationContext) {
+                AppDatabase.getInstance(applicationContext)
+            }
+            val taskRepository = remember(database) {
+                OfflineFirstTaskRepository(
+                    taskDao = database.taskDao(),
+                    categoryDao = database.categoryDao()
+                )
+            }
+            val notificationRepository = remember(database) {
+                RoomNotificationRepository(database.notificationDao())
+            }
+            val notificationScheduler = remember(applicationContext) {
+                WorkManagerNotificationScheduler(applicationContext)
+            }
+            val syncNotificationSchedules: suspend () -> Unit = remember(
+                database,
+                settingsManager,
+                notificationScheduler
+            ) {
+                {
+                    val tasks = database.taskDao().observeAllTasks().first()
+                    val latestSettings = settingsManager.getInitialSettings()
+                    notificationScheduler.syncAllSchedules(tasks, latestSettings)
+                }
+            }
             val initialSettings by produceState<AppSettings?>(initialValue = null, settingsManager) {
                 value = settingsManager.getInitialSettings()
             }
@@ -95,13 +126,21 @@ class MainActivity : AppCompatActivity() {
                     LocaleHelper.applyLocale(appSettings.languageCode)
                 }
 
+                LaunchedEffect(Unit) {
+                    syncNotificationSchedules()
+                }
+
                 Bai01Theme(
                     themeMode = appSettings.themeMode,
                     accentColorHex = appSettings.accentColorHex
                 ) {
                     AppNavigation(
                         settingsManager = settingsManager,
-                        profileStorage = profileManager
+                        profileStorage = profileManager,
+                        taskRepository = taskRepository,
+                        notificationRepository = notificationRepository,
+                        notificationScheduler = notificationScheduler,
+                        onSyncNotificationSchedules = syncNotificationSchedules
                     )
                 }
             }

@@ -65,6 +65,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     settingsStorage: SettingsStorage? = null,
     userInitials: String = "K",
+    onSyncNotificationSchedules: suspend () -> Unit = {},
     onNavigateToProfile: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -73,7 +74,8 @@ fun SettingsScreen(
         factory = SettingsViewModel.Factory(
             settingsStorage = resolvedStorage,
             userInitials = userInitials,
-            onApplyLocale = LocaleHelper::applyLocale
+            onApplyLocale = LocaleHelper::applyLocale,
+            onSyncNotificationSchedules = onSyncNotificationSchedules
         )
     )
     val uiState by settingsViewModel.uiState.collectAsState()

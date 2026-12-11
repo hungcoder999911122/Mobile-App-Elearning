@@ -3,6 +3,7 @@ package com.example.bai02.ui.screens.detail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.bai02.data.local.SettingsStorage
 import com.example.bai02.data.local.UserProfileStorage
 import com.example.bai02.data.model.DetailUiState
 import com.example.bai02.data.model.Subtask
@@ -10,6 +11,8 @@ import com.example.bai02.data.model.SubtaskDto
 import com.example.bai02.data.model.WeeklyActivity
 import com.example.bai02.data.repository.NetworkTaskRepository
 import com.example.bai02.data.repository.TaskRepository
+import com.example.bai02.worker.DeadlineCalculator
+import com.example.bai02.worker.NotificationScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,7 +24,9 @@ import kotlinx.coroutines.launch
  */
 class DetailViewModel(
     private val repository: TaskRepository = NetworkTaskRepository(),
-    private val profileStorage: UserProfileStorage? = null
+    private val profileStorage: UserProfileStorage? = null,
+    private val notificationScheduler: NotificationScheduler? = null,
+    private val settingsStorage: SettingsStorage? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DetailUiState(isLoading = true))
@@ -82,6 +87,19 @@ class DetailViewModel(
                         dateKey = WeeklyActivity.todayDateKey(),
                         delta = if (newDoneState) 1 else -1
                     )
+                }
+                if (updatedTask.isCompleted) {
+                    notificationScheduler?.cancelTaskReminder(updatedTask.id)
+                } else {
+                    val reminderEnabled = settingsStorage?.getInitialSettings()?.notifyReminder15m ?: true
+                    if (reminderEnabled) {
+                        val deadline = DeadlineCalculator.calculateDeadlineMillis(updatedTask.date, updatedTask.time)
+                        notificationScheduler?.scheduleTaskReminder(
+                            taskId = updatedTask.id,
+                            deadlineMillis = deadline,
+                            reminderTimeMillis = DeadlineCalculator.calculateReminderTimeMillis(deadline)
+                        )
+                    }
                 }
             }.onFailure { exception ->
                 // Nếu gọi API thất bại, rollback lại trạng thái cũ
@@ -200,6 +218,7 @@ class DetailViewModel(
             _uiState.update { it.copy(isDeleting = true) }
             val result = repository.deleteTask(currentTask.id)
             result.onSuccess {
+                notificationScheduler?.cancelTaskReminder(currentTask.id)
                 _uiState.update { it.copy(isDeleting = false, isDeleted = true) }
                 onSuccess()
             }.onFailure { exception ->
@@ -215,12 +234,19 @@ class DetailViewModel(
 
     class Factory(
         private val repository: TaskRepository = NetworkTaskRepository(),
-        private val profileStorage: UserProfileStorage? = null
+        private val profileStorage: UserProfileStorage? = null,
+        private val notificationScheduler: NotificationScheduler? = null,
+        private val settingsStorage: SettingsStorage? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(DetailViewModel::class.java)) {
-                return DetailViewModel(repository = repository, profileStorage = profileStorage) as T
+                return DetailViewModel(
+                    repository = repository,
+                    profileStorage = profileStorage,
+                    notificationScheduler = notificationScheduler,
+                    settingsStorage = settingsStorage
+                ) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
