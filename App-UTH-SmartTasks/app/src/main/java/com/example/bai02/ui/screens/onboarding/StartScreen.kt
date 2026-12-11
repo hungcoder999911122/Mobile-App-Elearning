@@ -123,7 +123,7 @@ fun StartScreen() {
 
 //          2.2 Phiên bản ứng dụng
                 Text(
-                    text = stringResource(R.string.start_version, BuildConfig.VERSION_NAME),
+                    text = stringResource(R.string.app_version_format, BuildConfig.VERSION_NAME),
                     color = Color.White.copy(alpha = 0.6f),
                     fontSize = 12.sp,
                     fontFamily = BeVietnamPro,

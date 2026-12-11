@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.sp
 import com.example.bai02.R
 import com.example.bai02.data.model.HomeTab
 import com.example.bai02.data.model.Task
+import com.example.bai02.ui.components.localizedCategoryName
+import com.example.bai02.ui.components.localizedCategoryTagColors
+import com.example.bai02.ui.components.localizedTaskDateTime
 
 /**
  * Thẻ hiển thị từng dòng công việc (Task Item) dùng chung trên Trang chủ.
@@ -89,24 +92,25 @@ fun TaskCardItem(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    val (tagBgColor, tagTextColor) = localizedCategoryTagColors(task.category)
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(task.category.tagBgColor)
+                            .background(tagBgColor)
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            text = task.category.localizedName(),
+                            text = localizedCategoryName(task.category),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = task.category.tagTextColor
+                            color = tagTextColor
                         )
                     }
 
                     Spacer(modifier = Modifier.width(8.dp))
 
                     Text(
-                        text = task.localizedFormattedDateTime(),
+                        text = localizedTaskDateTime(task.date, task.time),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -31,6 +31,7 @@ interface UserProfileStorage {
 
     suspend fun updateProfile(fullName: String, greetingName: String, email: String)
     suspend fun updateGoogleLink(isLinked: Boolean, email: String? = null, fullName: String? = null)
+    suspend fun syncFromAuthProfile(profile: UserProfile) {}
     suspend fun recordTaskCompletion(dateKey: String, delta: Int)
     suspend fun updateLastSyncTime(timeMillis: Long = System.currentTimeMillis())
     suspend fun resetToGuest()
@@ -87,6 +88,23 @@ class UserProfileManager(context: Context) : UserProfileStorage {
         }
     }
 
+    override suspend fun syncFromAuthProfile(profile: UserProfile) {
+        val cleanName = profile.fullName.trim().ifEmpty { DEFAULT_GUEST_NAME }
+        val cleanGreeting = profile.greetingName.trim().ifEmpty { "$cleanName!" }
+        val cleanEmail = profile.email.trim()
+        val cleanId = profile.id.trim().ifEmpty {
+            if (profile.isGoogleLinked) "google_user" else DEFAULT_GUEST_ID
+        }
+
+        dataStore.edit { prefs ->
+            prefs[KEY_USER_ID] = cleanId
+            prefs[KEY_FULL_NAME] = cleanName
+            prefs[KEY_GREETING_NAME] = cleanGreeting
+            prefs[KEY_EMAIL] = cleanEmail
+            prefs[KEY_IS_GOOGLE_LINKED] = profile.isGoogleLinked
+        }
+    }
+
     override suspend fun recordTaskCompletion(dateKey: String, delta: Int) {
         if (dateKey.isBlank() || delta == 0) return
         dataStore.edit { prefs ->
@@ -109,6 +127,7 @@ class UserProfileManager(context: Context) : UserProfileStorage {
 
     override suspend fun resetToGuest() {
         dataStore.edit { prefs ->
+            prefs[KEY_USER_ID] = DEFAULT_GUEST_ID
             prefs[KEY_FULL_NAME] = DEFAULT_GUEST_NAME
             prefs[KEY_GREETING_NAME] = DEFAULT_GREETING_NAME
             prefs[KEY_EMAIL] = ""
@@ -117,9 +136,11 @@ class UserProfileManager(context: Context) : UserProfileStorage {
     }
 
     companion object {
+        const val DEFAULT_GUEST_ID = "guest_user"
         const val DEFAULT_GUEST_NAME = "Khách"
         const val DEFAULT_GREETING_NAME = "Khách!"
 
+        private val KEY_USER_ID = stringPreferencesKey("user_id")
         private val KEY_FULL_NAME = stringPreferencesKey("full_name")
         private val KEY_GREETING_NAME = stringPreferencesKey("greeting_name")
         private val KEY_EMAIL = stringPreferencesKey("email")
@@ -132,9 +153,11 @@ class UserProfileManager(context: Context) : UserProfileStorage {
             val greetingName = prefs[KEY_GREETING_NAME]?.takeIf { it.isNotBlank() } ?: "$fullName!"
             val email = prefs[KEY_EMAIL] ?: ""
             val isLinked = prefs[KEY_IS_GOOGLE_LINKED] ?: false
+            val userId = prefs[KEY_USER_ID]?.takeIf { it.isNotBlank() }
+                ?: if (isLinked) "google_user" else DEFAULT_GUEST_ID
 
             return UserProfile(
-                id = if (isLinked) "google_user" else "guest_user",
+                id = userId,
                 fullName = fullName,
                 email = email,
                 isGoogleLinked = isLinked,

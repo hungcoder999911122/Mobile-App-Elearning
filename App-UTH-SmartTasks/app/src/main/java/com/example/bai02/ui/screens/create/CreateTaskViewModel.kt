@@ -99,7 +99,7 @@ class CreateTaskViewModel(
             title = trimmedTitle,
             des = trimmedNote,
             category = currentState.selectedCategory.name,
-            date = currentState.selectedDate.label,
+            date = currentState.selectedDate.key,
             time = currentState.selectedTime,
             priority = currentState.selectedPriority.apiValue,
             remind = currentState.isRemindEnabled,

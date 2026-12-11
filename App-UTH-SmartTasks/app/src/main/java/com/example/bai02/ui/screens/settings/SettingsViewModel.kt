@@ -52,6 +52,13 @@ class SettingsViewModel(
         }
     }
 
+    fun updateUserInitials(initials: String) {
+        val clean = initials.trim().ifEmpty { "K" }
+        _uiState.update { current ->
+            if (current.userInitials == clean) current else current.copy(userInitials = clean)
+        }
+    }
+
     fun onAccentColorSelected(hexColor: String) {
         viewModelScope.launch {
             settingsStorage.updateAccentColor(hexColor)

@@ -39,11 +39,17 @@ private class FakeTaskDao : TaskDao {
     override fun observeTasksByOwner(ownerId: String): Flow<List<TaskEntity>> =
         items.map { list -> list.filter { it.ownerId == ownerId && !it.isDeleted } }
 
+    override fun observeTasksByOwner(ownerId: String): Flow<List<TaskEntity>> =
+        items.map { list -> list.filter { it.ownerId == ownerId } }
+
     override fun observeTaskById(taskId: String): Flow<TaskEntity?> =
         items.map { list -> list.firstOrNull { it.id == taskId && !it.isDeleted } }
 
     override fun observeTaskByIdForOwner(taskId: String, ownerId: String): Flow<TaskEntity?> =
         items.map { list -> list.firstOrNull { it.id == taskId && it.ownerId == ownerId && !it.isDeleted } }
+
+    override fun observeTaskByIdForOwner(taskId: String, ownerId: String): Flow<TaskEntity?> =
+        items.map { list -> list.firstOrNull { it.id == taskId && it.ownerId == ownerId } }
 
     override fun observeTasksByCategory(categoryId: String): Flow<List<TaskEntity>> =
         items.map { list -> list.filter { it.categoryId == categoryId && !it.isDeleted } }
@@ -85,6 +91,14 @@ private class FakeTaskDao : TaskDao {
 
     override suspend fun deleteTaskById(taskId: String) {
         items.value = items.value.filterNot { it.id == taskId }
+    }
+
+    override suspend fun deleteTaskByIdForOwner(taskId: String, ownerId: String) {
+        items.value = items.value.filterNot { it.id == taskId && it.ownerId == ownerId }
+    }
+
+    override suspend fun deleteTasksByOwner(ownerId: String) {
+        items.value = items.value.filterNot { it.ownerId == ownerId }
     }
 
     override suspend fun deleteAllTasks() {

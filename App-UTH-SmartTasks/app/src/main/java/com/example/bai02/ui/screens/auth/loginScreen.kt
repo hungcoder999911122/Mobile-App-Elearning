@@ -1,6 +1,7 @@
 package com.example.bai02.ui.screens.auth
 
 import com.example.bai02.R
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.filled.PhoneIphone
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,8 +37,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -44,24 +49,29 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 import com.example.bai02.ui.screens.onboarding.BeVietnamPro
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.platform.LocalContext
+import com.example.bai02.data.model.UserProfile
 import com.example.bai02.data.repository.AuthRepository
 import com.example.bai02.data.repository.FirebaseAuthRepository
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
     authRepository: AuthRepository = remember { FirebaseAuthRepository() },
-    onLoginSuccess: () -> Unit = {},
+    onLoginSuccess: (UserProfile) -> Unit = {},
     onBackClick: () -> Unit = {},
     onGuestLogin: () -> Unit = {},
     showBackButton: Boolean = false
 )
 {
-    // Lấy Context để hiển thị Toast thông báo
+    // Lấy Context để hiển thị Toast thông báo và Activity để khởi chạy Credential Manager
     val context = LocalContext.current
+    val activity = LocalActivity.current
+    val coroutineScope = rememberCoroutineScope()
 
     // Biến trạng thái để xoay vòng tròn chờ nếu muốn
     var isLoading by remember { mutableStateOf(false) }
@@ -69,7 +79,7 @@ fun LoginScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.background)
             .systemBarsPadding()    // Tự động tạo khoảng lùi an toàn né Status Bar và Navigation Bar
             .padding(horizontal = 24.dp, vertical = 16.dp)
     ){
@@ -84,7 +94,7 @@ fun LoginScreen(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Back",
-                    tint = Color.Black
+                    tint = MaterialTheme.colorScheme.onBackground
                 )
             }
         }
@@ -99,8 +109,8 @@ fun LoginScreen(
                 .shadow(
                     elevation = 16.dp,
                     shape = RoundedCornerShape(20.dp),  // Hình dáng của cái bóng
-                    spotColor = Color(0xFF3B71F3),             // Bóng màu xanh
-                    ambientColor = Color(0xFF3B71F3)
+                    spotColor = MaterialTheme.colorScheme.primary,
+                    ambientColor = MaterialTheme.colorScheme.primary
                 )
                 .clip(RoundedCornerShape(20.dp))  // Bo góc ảnh, khớp với bóng
         )
@@ -108,21 +118,21 @@ fun LoginScreen(
 //        3. Tiêu đề
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            text = stringResource(R.string.login_welcome_title),
+            text = stringResource(R.string.login_title),
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = BeVietnamPro,
-            color = Color.Black,
+            color = MaterialTheme.colorScheme.onBackground,
             lineHeight = 38.sp
         )
 
 //        4. Mô tả
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = stringResource(R.string.login_welcome_subtitle),
+            text = stringResource(R.string.login_subtitle),
             fontSize = 16.sp,
             fontFamily = BeVietnamPro,
-            color = Color.Gray,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             lineHeight = 24.sp
         )
 
@@ -136,7 +146,7 @@ fun LoginScreen(
         Spacer(modifier = Modifier.height(16.dp))
         FeatureItem(
             icon = Icons.Default.PhoneIphone,
-            text = stringResource(R.string.login_feature_devices)
+            text = stringResource(R.string.login_feature_android)
         )
 
 //        6. Nút Login
@@ -151,23 +161,47 @@ fun LoginScreen(
                 onClick = {
                     // KIỂM TRA MẠNG: Nếu mất mạng / chế độ máy bay -> BÁO LỖI NGAY
                     if (!isNetworkAvailable(context)) {
-                        Toast.makeText(context, context.getString(R.string.login_error_no_network), Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, context.getString(R.string.login_no_network), Toast.LENGTH_LONG).show()
                         return@OutlinedButton
                     }
-                    // Nếu có mạng:
-                    Toast.makeText(context, context.getString(R.string.login_google_success), Toast.LENGTH_SHORT).show()
-                    onLoginSuccess()
+                    isLoading = true
+                    coroutineScope.launch {
+                        val result = try {
+                            val webClientId = context.getString(R.string.default_web_client_id)
+                            authRepository.signInWithGoogle(
+                                activityContext = activity ?: context,
+                                webClientId = webClientId
+                            )
+                        } finally {
+                            isLoading = false
+                        }
+                        result.onSuccess { userProfile ->
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.login_success_welcome, userProfile.fullName),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            onLoginSuccess(userProfile)
+                        }.onFailure { error ->
+                            Toast.makeText(
+                                context,
+                                error.localizedMessage ?: context.getString(R.string.login_google_failed),
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 // Thay thế bằng Image logo Google chuẩn
-                Text(text = "G", fontWeight = FontWeight.Bold, color = Color.Black, modifier = Modifier.padding(end = 8.dp))
+                Text(text = "G", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(end = 8.dp))
                 Text(
-                    text = stringResource(R.string.login_google_button),
-                    color = Color.Black,
+                    text = stringResource(R.string.login_continue_google),
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 16.sp
                 )
@@ -179,14 +213,14 @@ fun LoginScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ){
-                HorizontalDivider(modifier = Modifier.weight(1f), color = Color.LightGray)
+                HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
                 Text(
                     text = stringResource(R.string.login_or),
-                    color = Color.Gray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 14.sp,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
-                HorizontalDivider(modifier = Modifier.weight(1f), color = Color.LightGray)
+                HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -194,37 +228,15 @@ fun LoginScreen(
             TextButton(
                 enabled = !isLoading,
                 onClick = {
-                    // 1. KIỂM TRA MẠNG: Nếu bật chế độ máy bay -> BÁO LỖI VÀ CHẶN NGAY
-                    if (!isNetworkAvailable(context)) {
-                        Toast.makeText(context, context.getString(R.string.login_error_no_network), Toast.LENGTH_LONG).show()
-                        return@TextButton
-                    }
-                    isLoading = true
-                    authRepository.signInAnonymously(
-                        onSuccess = { userProfile ->
-                            isLoading = false
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.login_guest_success, userProfile.fullName),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                            onGuestLogin()
-                        },
-                        onError = { errorMessage ->
-                            isLoading = false
-                            // BÁO LỖI VÀ TUYỆT ĐỐI KHÔNG GỌI onGuestLogin()
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.login_failed, errorMessage),
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    )
+                    // Chế độ Khách hoạt động hoàn toàn trên RAM, không cần kết nối mạng
+                    onGuestLogin()
                 }
             ) {
                 Text(
-                    text = if (isLoading) stringResource(R.string.login_processing) else stringResource(R.string.login_guest_button),
-                    color = Color(0xFF3B71F3),
+                    text = stringResource(
+                        if (isLoading) R.string.login_processing else R.string.login_guest_button
+                    ),
+                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
@@ -244,45 +256,76 @@ fun FeatureItem(icon: androidx.compose.ui.graphics.vector.ImageVector, text: Str
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Color(0xFF3B71F3),
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(24.dp)
         )
         Spacer(modifier = Modifier.width(12.dp))
-        Text(text = text, fontSize = 14.sp, color = Color.DarkGray)
+        Text(text = text, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
-fun TermsAndPrivacyText() {
-    val prefix = stringResource(R.string.login_terms_prefix)
-    val terms = stringResource(R.string.login_terms_of_use)
-    val andText = stringResource(R.string.login_terms_and)
-    val privacy = stringResource(R.string.login_privacy_policy)
-    val suffix = stringResource(R.string.login_terms_suffix)
+fun TermsAndPrivacyText(
+    onTermsClick: () -> Unit = {},
+    onPrivacyClick: () -> Unit = {}
+) {
+    val context = LocalContext.current
+    val termsLabel = stringResource(R.string.login_terms_service)
+    val privacyLabel = stringResource(R.string.login_terms_privacy)
+    val suffixText = stringResource(R.string.login_terms_suffix)
+    val linkStyle = TextLinkStyles(
+        style = SpanStyle(
+            textDecoration = TextDecoration.Underline,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Medium
+        )
+    )
 
     val annotatedString = buildAnnotatedString {
-        append(prefix)
-        withStyle(style = SpanStyle(
-            textDecoration = TextDecoration.Underline,
-            color = Color.DarkGray
-        )
+        append(stringResource(R.string.login_terms_prefix))
+        append(" ")
+        withLink(
+            LinkAnnotation.Clickable(
+                tag = "terms",
+                styles = linkStyle,
+                linkInteractionListener = {
+                    onTermsClick()
+                    Toast.makeText(context, termsLabel, Toast.LENGTH_SHORT).show()
+                }
+            )
         ) {
-            append(terms)
+            append(termsLabel)
         }
-        append(andText)
-        withStyle(style = SpanStyle(textDecoration = TextDecoration.Underline, color = Color.DarkGray)) {
-            append(privacy)
+        append(" ")
+        append(stringResource(R.string.login_terms_and))
+        append(" ")
+        withLink(
+            LinkAnnotation.Clickable(
+                tag = "privacy",
+                styles = linkStyle,
+                linkInteractionListener = {
+                    onPrivacyClick()
+                    Toast.makeText(context, privacyLabel, Toast.LENGTH_SHORT).show()
+                }
+            )
+        ) {
+            append(privacyLabel)
         }
-        append(suffix)
+        if (suffixText != ".") {
+            append(" ")
+        }
+        append(suffixText)
     }
 
     Text(
         text = annotatedString,
         fontSize = 12.sp,
-        color = Color.Gray,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
         lineHeight = 18.sp,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp)
     )
 }
 // Hàm kiểm tra thiết bị có đang kết nối mạng Internet hay không

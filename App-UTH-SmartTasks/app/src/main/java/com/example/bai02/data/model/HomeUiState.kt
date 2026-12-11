@@ -1,5 +1,35 @@
 package com.example.bai02.data.model
 
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+
+object DateTextFormatter {
+    fun formatToday(
+        languageCode: String = "vi",
+        calendar: Calendar = Calendar.getInstance()
+    ): String {
+        val normalized = AppLanguageRegistry.normalizeCode(languageCode)
+        return if (normalized == "en") {
+            val formatter = SimpleDateFormat("EEEE, MMM d", Locale.ENGLISH)
+            formatter.format(calendar.time)
+        } else {
+            val dayOfWeek = when (calendar.get(Calendar.DAY_OF_WEEK)) {
+                Calendar.MONDAY -> "Thứ Hai"
+                Calendar.TUESDAY -> "Thứ Ba"
+                Calendar.WEDNESDAY -> "Thứ Tư"
+                Calendar.THURSDAY -> "Thứ Năm"
+                Calendar.FRIDAY -> "Thứ Sáu"
+                Calendar.SATURDAY -> "Thứ Bảy"
+                else -> "Chủ Nhật"
+            }
+            val dayOfMonth = calendar.get(Calendar.DAY_OF_MONTH)
+            val month = calendar.get(Calendar.MONTH) + 1
+            "$dayOfWeek, $dayOfMonth tháng $month"
+        }
+    }
+}
+
 /**
  * Lớp đại diện cho toàn bộ trạng thái của HomeScreen (OOP - State Holder Pattern).
  * Đóng gói dữ liệu và cung cấp các hàm logic nghiệp vụ (Business Logic) tự động,
@@ -7,7 +37,7 @@ package com.example.bai02.data.model
  */
 data class HomeUiState(
     val user: UserProfile = UserProfile(),
-    val dateText: String = "Thứ Ba, 20 tháng 10",
+    val dateText: String = DateTextFormatter.formatToday(),
     val hasUnreadNotifications: Boolean = true,
     val categories: List<TaskCategory> = TaskCategory.getDefaultCategories(),
     val tasks: List<Task> = emptyList(),

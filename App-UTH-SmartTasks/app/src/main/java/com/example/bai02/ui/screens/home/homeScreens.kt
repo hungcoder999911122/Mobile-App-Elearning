@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.example.bai02.R
+import com.example.bai02.ui.components.localizedCategoryName
 import com.example.bai02.data.local.SettingsStorage
 import com.example.bai02.data.model.HomeTab
 import com.example.bai02.data.model.HomeUiState
@@ -423,8 +425,13 @@ fun TopHeaderSection(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                val displayGreetingName = if (!user.isGoogleLinked && user.greetingName == "Khách!") {
+                    "${stringResource(R.string.guest_name)}!"
+                } else {
+                    user.greetingName
+                }
                 Text(
-                    text = user.localizedGreetingText(),
+                    text = stringResource(R.string.home_greeting, displayGreetingName),
                     color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
@@ -506,9 +513,10 @@ fun ProgressBannerCard(uiState: HomeUiState) {
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(6.dp))
+                val currentLang = LocalConfiguration.current.locales[0]?.language ?: "vi"
                 Text(
-                    // Đọc giá trị từ Firebase Remote Config gửi xuống
-                    text = com.example.bai02.data.repository.RemoteConfigManager.getBannerMessage(),
+                    // Đọc giá trị từ Firebase Remote Config gửi xuống theo ngôn ngữ hiện tại
+                    text = com.example.bai02.data.repository.RemoteConfigManager.getBannerMessage(currentLang),
                     color = Color.White.copy(alpha = 0.9f),
                     fontSize = 12.sp,
                     maxLines = 1,
@@ -579,6 +587,7 @@ fun CategoryCardItem(
         ) {
             val categoryName = category.localizedName()
             // Icon trong hộp vuông bo tròn
+            val categoryName = localizedCategoryName(category)
             Box(
                 modifier = Modifier
                     .size(42.dp)
