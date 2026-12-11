@@ -11,7 +11,8 @@ import com.example.bai02.data.local.SettingsManager
  */
 data class AppLanguage(
     val code: String,
-    val nativeName: String
+    val nativeName: String,
+    @StringRes val labelResId: Int
 )
 
 /**
@@ -25,8 +26,8 @@ object AppLanguageRegistry {
     const val DEFAULT_LANGUAGE_CODE = "vi"
 
     val supportedLanguages: List<AppLanguage> = listOf(
-        AppLanguage(code = "vi", nativeName = "Tiếng Việt"),
-        AppLanguage(code = "en", nativeName = "English")
+        AppLanguage(code = "vi", nativeName = "Tiếng Việt", labelResId = R.string.language_vietnamese),
+        AppLanguage(code = "en", nativeName = "English", labelResId = R.string.language_english)
     )
 
     val supportedCodes: List<String>

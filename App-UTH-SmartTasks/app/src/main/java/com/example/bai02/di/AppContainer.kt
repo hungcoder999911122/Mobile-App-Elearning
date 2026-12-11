@@ -8,13 +8,18 @@ import com.example.bai02.data.local.SettingsManager
 import com.example.bai02.data.local.SettingsStorage
 import com.example.bai02.data.local.UserProfileManager
 import com.example.bai02.data.local.UserProfileStorage
+import com.example.bai02.data.local.entity.TaskEntity
+import com.example.bai02.data.repository.AccountAwareTaskRepository
 import com.example.bai02.data.repository.AuthRepository
 import com.example.bai02.data.repository.FirebaseAuthRepository
+import com.example.bai02.data.repository.FirestoreSyncDataSource
+import com.example.bai02.data.repository.InMemoryGuestTaskRepository
 import com.example.bai02.data.repository.NotificationRepository
 import com.example.bai02.data.repository.OfflineFirstTaskRepository
 import com.example.bai02.data.repository.RoomNotificationRepository
 import com.example.bai02.data.repository.TaskRepository
 import com.example.bai02.worker.NotificationScheduler
+import com.example.bai02.worker.TaskSyncWorker
 import com.example.bai02.worker.WorkManagerNotificationScheduler
 import kotlinx.coroutines.flow.first
 
@@ -30,6 +35,7 @@ interface AppContainer {
     val notificationScheduler: NotificationScheduler
     val authRepository: AuthRepository
 
+    fun clearGuestSession()
     suspend fun syncNotificationSchedules()
 }
 
@@ -55,12 +61,36 @@ class DefaultAppContainer(context: Context) : AppContainer {
         AppSessionManager(appContext)
     }
 
-    override val taskRepository: TaskRepository by lazy {
+    private val guestTaskRepository: InMemoryGuestTaskRepository by lazy {
+        InMemoryGuestTaskRepository()
+    }
+
+    private val authenticatedTaskRepository: OfflineFirstTaskRepository by lazy {
         OfflineFirstTaskRepository(
             taskDao = database.taskDao(),
-            categoryDao = database.categoryDao()
+            categoryDao = database.categoryDao(),
+            ownerIdProvider = {
+                val user = authRepository.currentUser
+                if (user != null && !user.isAnonymous) user.uid else TaskEntity.DEFAULT_GUEST_OWNER_ID
+            },
+            remoteSync = FirestoreSyncDataSource(),
+            onScheduleBackgroundSync = { TaskSyncWorker.enqueue(appContext) }
         )
     }
+
+    private val accountAwareTaskRepository: AccountAwareTaskRepository by lazy {
+        AccountAwareTaskRepository(
+            isAuthenticatedUser = {
+                val user = authRepository.currentUser
+                user != null && !user.isAnonymous
+            },
+            guestRepository = guestTaskRepository,
+            authenticatedRepository = authenticatedTaskRepository
+        )
+    }
+
+    override val taskRepository: TaskRepository
+        get() = accountAwareTaskRepository
 
     override val notificationRepository: NotificationRepository by lazy {
         RoomNotificationRepository(database.notificationDao())
@@ -72,6 +102,10 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
     override val authRepository: AuthRepository by lazy {
         FirebaseAuthRepository()
+    }
+
+    override fun clearGuestSession() {
+        accountAwareTaskRepository.clearGuestSession()
     }
 
     override suspend fun syncNotificationSchedules() {

@@ -254,6 +254,7 @@ fun AppNavigation(
                     onLogoutClick = {
                         authRepository.signOut()
                         sessionManager.setDemoSignedIn(false)
+                        appContainer.clearGuestSession()
                         NetworkTaskRepository.clearCache()
                         navigator.navigateAndClear(AppScreen.Login)
                     }

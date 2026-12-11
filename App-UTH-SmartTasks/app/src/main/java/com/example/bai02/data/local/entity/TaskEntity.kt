@@ -10,7 +10,10 @@ import com.example.bai02.data.model.Subtask
  */
 @Entity(
     tableName = "tasks",
-    indices = [Index(value = ["categoryId"])]
+    indices = [
+        Index(value = ["categoryId"]),
+        Index(value = ["ownerId"])
+    ]
 )
 data class TaskEntity(
     @PrimaryKey
@@ -28,6 +31,12 @@ data class TaskEntity(
     val reminderTimeMillis: Long? = null,
     val subtasks: List<Subtask> = emptyList(),
     val isSynced: Boolean = false,
-    val updatedAt: Long = System.currentTimeMillis()
-)
+    val updatedAt: Long = System.currentTimeMillis(),
+    val ownerId: String = DEFAULT_GUEST_OWNER_ID,
+    val isDeleted: Boolean = false
+) {
+    companion object {
+        const val DEFAULT_GUEST_OWNER_ID = "guest"
+    }
+}
 

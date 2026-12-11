@@ -1,0 +1,153 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users/{userId}/tasks/{taskId}
+    // Document ID: taskId (matches the task's `id` field)
+    // Required Fields:
+    //   - id: string (1..128 chars, immutable, must equal taskId)
+    //   - title: string (1..200 chars)
+    //   - categoryId: string (1..64 chars)
+    //   - time: string (1..50 chars)
+    //   - isCompleted: bool
+    //   - isDeleted: bool
+    //   - updatedAt: number (epoch millis, >= 0)
+    // Optional Fields (from TaskEntity):
+    //   - description: string (0..2000 chars) or null
+    //   - date: string (0..50 chars) or null
+    //   - deadlineMillis: number (>= 0) or null
+    //   - priority: string (1..50 chars)
+    //   - isUrgent: bool
+    //   - remindText: string (0..100 chars)
+    //   - reminderTimeMillis: number (>= 0) or null
+    //   - subtasks: list (max 50 items)
+    //   - isSynced: bool
+    //   - ownerId: string (must equal userId)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if authenticated user owns the user-scoped path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only allowed fields
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Validate string length bounds
+    function validStringLength(value, minLen, maxLen) {
+      return value is string &&
+        value.size() >= minLen &&
+        value.size() <= maxLen;
+    }
+
+    // Validate optional nullable string
+    function isValidOptionalNullableString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        validStringLength(data[field], minLen, maxLen);
+    }
+
+    // Validate optional non-null string
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        validStringLength(data[field], minLen, maxLen);
+    }
+
+    // Validate optional nullable non-negative number
+    function isValidOptionalNullableNonNegativeNumber(data, field) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is number && data[field] >= 0);
+    }
+
+    // Validate optional boolean
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    // Validate optional list with max size
+    function isValidOptionalList(data, field, maxSize) {
+      return !(field in data) ||
+        (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    // Ensure immutable fields are not modified on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in both create and update)
+    // ===============================================================
+
+    function isValidTask(data, userId, taskId) {
+      return hasRequiredFields(data, [
+          'id', 'title', 'categoryId', 'time', 'isCompleted', 'isDeleted', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields(data, [
+          'id', 'title', 'description', 'categoryId', 'time', 'date',
+          'deadlineMillis', 'priority', 'isUrgent', 'isCompleted',
+          'remindText', 'reminderTimeMillis', 'subtasks', 'isSynced',
+          'ownerId', 'isDeleted', 'updatedAt'
+        ]) &&
+        validStringLength(data.id, 1, 128) &&
+        data.id == taskId &&
+        validStringLength(data.title, 1, 200) &&
+        validStringLength(data.categoryId, 1, 64) &&
+        validStringLength(data.time, 1, 50) &&
+        data.isCompleted is bool &&
+        data.isDeleted is bool &&
+        data.updatedAt is number && data.updatedAt >= 0 &&
+        isValidOptionalNullableString(data, 'description', 0, 2000) &&
+        isValidOptionalNullableString(data, 'date', 0, 50) &&
+        isValidOptionalNullableNonNegativeNumber(data, 'deadlineMillis') &&
+        isValidOptionalString(data, 'priority', 1, 50) &&
+        isValidOptionalBool(data, 'isUrgent') &&
+        isValidOptionalString(data, 'remindText', 0, 100) &&
+        isValidOptionalNullableNonNegativeNumber(data, 'reminderTimeMillis') &&
+        isValidOptionalList(data, 'subtasks', 50) &&
+        isValidOptionalBool(data, 'isSynced') &&
+        (!('ownerId' in data) || (data.ownerId is string && data.ownerId == userId));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId}/tasks/{taskId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidTask(request.resource.data, userId, taskId);
+      allow update: if isOwner(userId) &&
+        isValidTask(request.resource.data, userId, taskId) &&
+        areImmutableFieldsUnchanged(['id']);
+      allow delete: if isOwner(userId);
+    }
+
+    // Default deny all other collections and documents
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

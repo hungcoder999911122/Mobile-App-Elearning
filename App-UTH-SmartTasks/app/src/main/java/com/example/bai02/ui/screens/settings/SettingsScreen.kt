@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.bai02.BuildConfig
 import com.example.bai02.R
 import com.example.bai02.data.local.LocaleHelper
 import com.example.bai02.data.local.SettingsManager
@@ -166,7 +167,7 @@ fun SettingsScreenContent(
             SettingsSectionTitle(title = stringResource(R.string.settings_section_general))
             Spacer(modifier = Modifier.height(10.dp))
             GeneralSettingsCard(
-                currentLanguageName = uiState.currentLanguage.nativeName,
+                currentLanguageName = stringResource(uiState.currentLanguage.labelResId),
                 onLanguageClick = onLanguageRowClick
             )
         }
@@ -595,7 +596,7 @@ private fun GeneralSettingsCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = stringResource(R.string.settings_about_version),
+                    text = stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME),
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -636,7 +637,7 @@ private fun LanguagePickerSheetContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = language.nativeName,
+                    text = stringResource(language.labelResId),
                     fontSize = 15.sp,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (isSelected) {

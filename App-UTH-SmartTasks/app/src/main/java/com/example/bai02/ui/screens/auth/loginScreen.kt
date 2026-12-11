@@ -34,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -107,7 +108,7 @@ fun LoginScreen(
 //        3. Tiêu đề
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            text = "Chào mừng đến với UTH Todo",
+            text = stringResource(R.string.login_welcome_title),
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = BeVietnamPro,
@@ -118,7 +119,7 @@ fun LoginScreen(
 //        4. Mô tả
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "Đăng nhập để lưu công việc và đồng bộ trên mọi thiết bị của bạn.",
+            text = stringResource(R.string.login_welcome_subtitle),
             fontSize = 16.sp,
             fontFamily = BeVietnamPro,
             color = Color.Gray,
@@ -129,13 +130,13 @@ fun LoginScreen(
         Spacer(modifier = Modifier.height (24.dp))
         FeatureItem(
             icon = Icons.Default.Sync,
-            text = "Tự động sao lưu, không lo mất dữ liệu"
+            text = stringResource(R.string.login_feature_backup)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
         FeatureItem(
             icon = Icons.Default.PhoneIphone,
-            text = "Dùng trên iPhone, iPad và Mac"
+            text = stringResource(R.string.login_feature_devices)
         )
 
 //        6. Nút Login
@@ -150,11 +151,11 @@ fun LoginScreen(
                 onClick = {
                     // KIỂM TRA MẠNG: Nếu mất mạng / chế độ máy bay -> BÁO LỖI NGAY
                     if (!isNetworkAvailable(context)) {
-                        Toast.makeText(context, "Đăng nhập thất bại: Không có kết nối mạng!", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, context.getString(R.string.login_error_no_network), Toast.LENGTH_LONG).show()
                         return@OutlinedButton
                     }
                     // Nếu có mạng:
-                    Toast.makeText(context, "Đăng nhập Google thành công! Chào Minh Anh", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.login_google_success), Toast.LENGTH_SHORT).show()
                     onLoginSuccess()
                 },
                 modifier = Modifier
@@ -165,7 +166,7 @@ fun LoginScreen(
                 // Thay thế bằng Image logo Google chuẩn
                 Text(text = "G", fontWeight = FontWeight.Bold, color = Color.Black, modifier = Modifier.padding(end = 8.dp))
                 Text(
-                    text = "Tiếp tục với Google",
+                    text = stringResource(R.string.login_google_button),
                     color = Color.Black,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 16.sp
@@ -180,7 +181,7 @@ fun LoginScreen(
             ){
                 HorizontalDivider(modifier = Modifier.weight(1f), color = Color.LightGray)
                 Text(
-                    text = "hoặc",
+                    text = stringResource(R.string.login_or),
                     color = Color.Gray,
                     fontSize = 14.sp,
                     modifier = Modifier.padding(horizontal = 16.dp)
@@ -195,7 +196,7 @@ fun LoginScreen(
                 onClick = {
                     // 1. KIỂM TRA MẠNG: Nếu bật chế độ máy bay -> BÁO LỖI VÀ CHẶN NGAY
                     if (!isNetworkAvailable(context)) {
-                        Toast.makeText(context, "Đăng nhập thất bại: Không có kết nối mạng!", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, context.getString(R.string.login_error_no_network), Toast.LENGTH_LONG).show()
                         return@TextButton
                     }
                     isLoading = true
@@ -204,7 +205,7 @@ fun LoginScreen(
                             isLoading = false
                             Toast.makeText(
                                 context,
-                                "Đăng nhập thành công! Chào ${userProfile.fullName}",
+                                context.getString(R.string.login_guest_success, userProfile.fullName),
                                 Toast.LENGTH_SHORT
                             ).show()
                             onGuestLogin()
@@ -214,7 +215,7 @@ fun LoginScreen(
                             // BÁO LỖI VÀ TUYỆT ĐỐI KHÔNG GỌI onGuestLogin()
                             Toast.makeText(
                                 context,
-                                "Đăng nhập thất bại: $errorMessage",
+                                context.getString(R.string.login_failed, errorMessage),
                                 Toast.LENGTH_LONG
                             ).show()
                         }
@@ -222,7 +223,7 @@ fun LoginScreen(
                 }
             ) {
                 Text(
-                    text = if (isLoading) "Đang xử lý..." else "Dùng thử không cần tài khoản",
+                    text = if (isLoading) stringResource(R.string.login_processing) else stringResource(R.string.login_guest_button),
                     color = Color(0xFF3B71F3),
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
@@ -253,20 +254,26 @@ fun FeatureItem(icon: androidx.compose.ui.graphics.vector.ImageVector, text: Str
 
 @Composable
 fun TermsAndPrivacyText() {
+    val prefix = stringResource(R.string.login_terms_prefix)
+    val terms = stringResource(R.string.login_terms_of_use)
+    val andText = stringResource(R.string.login_terms_and)
+    val privacy = stringResource(R.string.login_privacy_policy)
+    val suffix = stringResource(R.string.login_terms_suffix)
+
     val annotatedString = buildAnnotatedString {
-        append("Khi tiếp tục, bạn đồng ý với ")
+        append(prefix)
         withStyle(style = SpanStyle(
             textDecoration = TextDecoration.Underline,
             color = Color.DarkGray
         )
         ) {
-            append("Điều khoản sử dụng")
+            append(terms)
         }
-        append(" và ")
+        append(andText)
         withStyle(style = SpanStyle(textDecoration = TextDecoration.Underline, color = Color.DarkGray)) {
-            append("Chính\nsách quyền riêng tư")
+            append(privacy)
         }
-        append(" của UTH Todo.")
+        append(suffix)
     }
 
     Text(

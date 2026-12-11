@@ -112,6 +112,8 @@ private class FakeAppContainer(
         override fun getUserProfile(): UserProfile = UserProfile()
     }
 
+    override fun clearGuestSession() {}
+
     override suspend fun syncNotificationSchedules() {
         val tasks = tasksProvider()
         val settings = settingsManager.getInitialSettings()

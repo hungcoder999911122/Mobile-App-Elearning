@@ -43,7 +43,9 @@ fun Task.toEntity(
     deadlineMillis: Long? = null,
     reminderTimeMillis: Long? = null,
     isSynced: Boolean = false,
-    updatedAt: Long = System.currentTimeMillis()
+    updatedAt: Long = System.currentTimeMillis(),
+    ownerId: String = TaskEntity.DEFAULT_GUEST_OWNER_ID,
+    isDeleted: Boolean = false
 ): TaskEntity = TaskEntity(
     id = id,
     title = title,
@@ -59,7 +61,9 @@ fun Task.toEntity(
     reminderTimeMillis = reminderTimeMillis,
     subtasks = subtasks,
     isSynced = isSynced,
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    ownerId = ownerId,
+    isDeleted = isDeleted
 )
 
 fun CategoryEntity.toDomain(): TaskCategory = TaskCategory(

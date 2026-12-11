@@ -9,38 +9,38 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import com.example.bai02.R
 import kotlinx.coroutines.launch
-
-val onboardingPages = listOf(
-    OnboardingPage(
-        id = 1,
-        title = "Mọi việc, gọn trong một chỗ",
-        description = "Ghi lại bài tập, việc nhà, lịch hẹn. Không còn quên việc nào.",
-        image = R.drawable.ic_container,
-        buttonText = "Tiếp tục"
-    ),
-    OnboardingPage(
-        id = 2,
-        title = "Chia theo Học tập và Cuộc sống",
-        description = "Mỗi việc có nhóm riêng, nhìn là biết hôm nay cần làm gì.",
-        image = R.drawable.ic_container_1,
-        buttonText = "Tiếp tục"
-    ),
-    OnboardingPage(
-        id = 3,
-        title = "Nhắc đúng lúc",
-        description = "Bật thông báo để UTH Todo nhắc bạn trước hạn chót.",
-        image = R.drawable.ic_container_2,
-        buttonText = "Bắt đầu ngay"
-    )
-)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MainOnboardingScreen(
     onFinished: () -> Unit
 ) {
+    val onboardingPages = listOf(
+        OnboardingPage(
+            id = 1,
+            title = stringResource(R.string.onboarding_1_title),
+            description = stringResource(R.string.onboarding_1_desc),
+            image = R.drawable.ic_container,
+            buttonText = stringResource(R.string.onboarding_continue)
+        ),
+        OnboardingPage(
+            id = 2,
+            title = stringResource(R.string.onboarding_2_title),
+            description = stringResource(R.string.onboarding_2_desc),
+            image = R.drawable.ic_container_1,
+            buttonText = stringResource(R.string.onboarding_continue)
+        ),
+        OnboardingPage(
+            id = 3,
+            title = stringResource(R.string.onboarding_3_title),
+            description = stringResource(R.string.onboarding_3_desc),
+            image = R.drawable.ic_container_2,
+            buttonText = stringResource(R.string.onboarding_start_now)
+        )
+    )
     val pagerState = rememberPagerState(pageCount = { onboardingPages.size })
     val coroutineScope = rememberCoroutineScope()
 

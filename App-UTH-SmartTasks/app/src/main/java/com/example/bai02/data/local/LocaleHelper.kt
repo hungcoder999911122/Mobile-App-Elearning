@@ -1,12 +1,15 @@
 package com.example.bai02.data.local
 
+import android.content.Context
+import android.content.res.Configuration
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import com.example.bai02.data.model.AppLanguageRegistry
+import java.util.Locale
 
 /**
- * Đồng bộ Locale của ứng dụng qua AppCompatDelegate (hoạt động cả API 24-32 và Android 13+).
- * Chỉ gọi setApplicationLocales khi ngôn ngữ thực sự khác để tránh recreate Activity vòng lặp.
+ * Đồng bộ Locale của ứng dụng qua AppCompatDelegate và tạo ConfigurationContext cho Compose
+ * để chuyển ngôn ngữ tức thì không gây chớp nháy Activity.
  */
 object LocaleHelper {
     fun applyLocale(languageCode: String) {
@@ -18,5 +21,16 @@ object LocaleHelper {
             )
         }
     }
-}
 
+    fun createLocalizedContext(baseContext: Context, languageCode: String): Pair<Context, Configuration> {
+        val normalized = AppLanguageRegistry.normalizeCode(languageCode)
+        val locale = Locale.forLanguageTag(normalized)
+        Locale.setDefault(locale)
+        val config = Configuration(baseContext.resources.configuration).apply {
+            setLocale(locale)
+            setLayoutDirection(locale)
+        }
+        val localizedContext = baseContext.createConfigurationContext(config)
+        return localizedContext to config
+    }
+}

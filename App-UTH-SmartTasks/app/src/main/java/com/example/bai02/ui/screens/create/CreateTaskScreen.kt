@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -64,10 +65,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.bai02.R
 import com.example.bai02.data.model.CreateTaskUiState
 import com.example.bai02.data.model.TaskCategory
 import com.example.bai02.data.model.TaskDateOption
 import com.example.bai02.data.model.TaskPriority
+import com.example.bai02.ui.components.localizedLabel
+import com.example.bai02.ui.components.localizedName
 
 private val PrimaryBlue = Color(0xFF2F69FE)
 private val SelectedBlueBg = Color(0xFFEDF2FE)
@@ -166,17 +170,17 @@ fun CreateTaskScreenContent(
                         showTimePicker = false
                     }
                 ) {
-                    Text("Xong", color = PrimaryBlue, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.common_done), color = PrimaryBlue, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showTimePicker = false }) {
-                    Text("Hủy", color = TextMuted)
+                    Text(stringResource(R.string.common_cancel), color = TextMuted)
                 }
             },
             title = {
                 Text(
-                    text = "Chọn giờ",
+                    text = stringResource(R.string.create_task_pick_time_title),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = TextDark
@@ -229,13 +233,13 @@ fun CreateTaskScreenContent(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Đang lưu...",
+                            text = stringResource(R.string.create_task_saving),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     } else {
                         Text(
-                            text = "Lưu công việc",
+                            text = stringResource(R.string.create_task_save_button),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -263,14 +267,14 @@ fun CreateTaskScreenContent(
 
             // 2. Chọn Nhóm (Học tập / Cuộc sống)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionLabel(text = "Nhóm")
+                SectionLabel(text = stringResource(R.string.create_task_group_label))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     TaskCategory.getDefaultCategories().forEach { category ->
                         SelectableOptionButton(
-                            label = category.name,
+                            label = category.localizedName(),
                             isSelected = uiState.selectedCategory.id == category.id,
                             onClick = { onCategorySelected(category) },
                             modifier = Modifier.weight(1f)
@@ -281,14 +285,14 @@ fun CreateTaskScreenContent(
 
             // 3. Chọn Ngày (Hôm nay / Ngày mai / Tuần này)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionLabel(text = "Ngày")
+                SectionLabel(text = stringResource(R.string.create_task_date_label))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     TaskDateOption.entries.forEach { dateOption ->
                         SelectableOptionButton(
-                            label = dateOption.label,
+                            label = dateOption.localizedLabel(),
                             isSelected = uiState.selectedDate == dateOption,
                             onClick = { onDateSelected(dateOption) },
                             modifier = Modifier.weight(1f)
@@ -307,7 +311,7 @@ fun CreateTaskScreenContent(
 
             // 5. Chọn Mức ưu tiên (Thấp / Vừa / Cao)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionLabel(text = "Mức ưu tiên")
+                SectionLabel(text = stringResource(R.string.create_task_priority_label))
                 PrioritySegmentedControl(
                     selectedPriority = uiState.selectedPriority,
                     onPrioritySelected = onPrioritySelected
@@ -333,7 +337,7 @@ private fun CreateTaskTopBar(
     ) {
         TextButton(onClick = onCancelClick) {
             Text(
-                text = "Hủy",
+                text = stringResource(R.string.common_cancel),
                 fontSize = 15.sp,
                 color = PrimaryBlue,
                 fontWeight = FontWeight.Medium
@@ -341,7 +345,7 @@ private fun CreateTaskTopBar(
         }
 
         Text(
-            text = "Việc mới",
+            text = stringResource(R.string.create_task_title),
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
             color = TextDark
@@ -352,7 +356,7 @@ private fun CreateTaskTopBar(
             enabled = canSubmit
         ) {
             Text(
-                text = "Lưu",
+                text = stringResource(R.string.common_save),
                 fontSize = 15.sp,
                 color = if (canSubmit) PrimaryBlue else PlaceholderGray,
                 fontWeight = FontWeight.SemiBold
@@ -379,7 +383,7 @@ private fun TaskInputCard(
             // Trường Tên công việc
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                 Text(
-                    text = "Tên công việc",
+                    text = stringResource(R.string.create_task_name_label),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = TextMuted
@@ -388,7 +392,7 @@ private fun TaskInputCard(
                 Box(modifier = Modifier.fillMaxWidth()) {
                     if (title.isEmpty()) {
                         Text(
-                            text = "Ví dụ: Ôn chương 4 – Giải thuật",
+                            text = stringResource(R.string.create_task_name_placeholder),
                             fontSize = 15.sp,
                             color = PlaceholderGray
                         )
@@ -422,7 +426,7 @@ private fun TaskInputCard(
             // Trường Ghi chú (không bắt buộc)
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                 Text(
-                    text = "Ghi chú",
+                    text = stringResource(R.string.create_task_note_label),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = TextMuted
@@ -435,7 +439,7 @@ private fun TaskInputCard(
                 ) {
                     if (note.isEmpty()) {
                         Text(
-                            text = "Thêm ghi chú (không bắt buộc)",
+                            text = stringResource(R.string.create_task_note_placeholder),
                             fontSize = 14.sp,
                             color = PlaceholderGray
                         )
@@ -527,12 +531,12 @@ private fun TimeAndRemindCard(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Schedule,
-                        contentDescription = "Giờ thực hiện",
+                        contentDescription = stringResource(R.string.create_task_time_desc),
                         tint = TextMuted,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = "Giờ",
+                        text = stringResource(R.string.create_task_time_label),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
                         color = TextDark
@@ -580,19 +584,19 @@ private fun TimeAndRemindCard(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Notifications,
-                        contentDescription = "Nhắc tôi",
+                        contentDescription = stringResource(R.string.create_task_remind_label),
                         tint = TextMuted,
                         modifier = Modifier.size(20.dp)
                     )
                     Column {
                         Text(
-                            text = "Nhắc tôi",
+                            text = stringResource(R.string.create_task_remind_label),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
                             color = TextDark
                         )
                         Text(
-                            text = "Trước 15 phút",
+                            text = stringResource(R.string.create_task_remind_subtitle),
                             fontSize = 12.sp,
                             color = Color(0xFF8A94A6)
                         )
@@ -646,7 +650,7 @@ private fun PrioritySegmentedControl(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = priority.label,
+                            text = priority.localizedLabel(),
                             fontSize = 14.sp,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                             color = if (isSelected) TextDark else TextMuted,
