@@ -3,6 +3,7 @@ package com.example.bai02.ui.screens.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.bai02.data.local.SettingsStorage
 import com.example.bai02.data.local.UserProfileStorage
 import com.example.bai02.data.model.HomeTab
 import com.example.bai02.data.model.HomeUiState
@@ -10,6 +11,8 @@ import com.example.bai02.data.model.TaskFilterType
 import com.example.bai02.data.model.WeeklyActivity
 import com.example.bai02.data.repository.NetworkTaskRepository
 import com.example.bai02.data.repository.TaskRepository
+import com.example.bai02.worker.DeadlineCalculator
+import com.example.bai02.worker.NotificationScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,7 +25,9 @@ import kotlinx.coroutines.launch
  */
 class HomeViewModel(
     private val repository: TaskRepository = NetworkTaskRepository(),
-    private val profileStorage: UserProfileStorage? = null
+    private val profileStorage: UserProfileStorage? = null,
+    private val notificationScheduler: NotificationScheduler? = null,
+    private val settingsStorage: SettingsStorage? = null
 ) : ViewModel() {
 
     // 1. Quản lý trạng thái nội bộ với MutableStateFlow (Đóng gói Encapsulation)
@@ -32,9 +37,25 @@ class HomeViewModel(
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     init {
-        // Tự động tải danh sách công việc từ API ngay khi ViewModel được khởi tạo
+        // Quan sát dữ liệu Room (nếu repository hỗ trợ Flow) và tải dữ liệu ban đầu
+        observeRoomData()
         fetchTasks()
         observeUserProfile()
+    }
+
+    private fun observeRoomData() {
+        viewModelScope.launch {
+            repository.observeTasks().collect { tasks ->
+                _uiState.update { it.copy(tasks = tasks) }
+            }
+        }
+        viewModelScope.launch {
+            repository.observeCategories().collect { categories ->
+                if (categories.isNotEmpty()) {
+                    _uiState.update { it.copy(categories = categories) }
+                }
+            }
+        }
     }
 
     private fun observeUserProfile() {
@@ -94,14 +115,29 @@ class HomeViewModel(
         // Cập nhật UI ngay lập tức
         _uiState.update { it.toggleTask(taskId) }
 
-        // Gọi PATCH lên server và đồng bộ repository + ghi nhận lịch sử hoàn thành theo ngày
+        // Gọi cập nhật repository + ghi nhận lịch sử hoàn thành theo ngày + cập nhật lịch nhắc
         viewModelScope.launch {
-            repository.updateTaskDone(taskId, newDone)
+            val result = repository.updateTaskDone(taskId, newDone)
             if (currentTask != null && currentTask.isCompleted != newDone) {
                 profileStorage?.recordTaskCompletion(
                     dateKey = WeeklyActivity.todayDateKey(),
                     delta = if (newDone) 1 else -1
                 )
+            }
+            result.onSuccess { updatedTask ->
+                if (updatedTask.isCompleted) {
+                    notificationScheduler?.cancelTaskReminder(updatedTask.id)
+                } else {
+                    val reminderEnabled = settingsStorage?.getInitialSettings()?.notifyReminder15m ?: true
+                    if (reminderEnabled) {
+                        val deadline = DeadlineCalculator.calculateDeadlineMillis(updatedTask.date, updatedTask.time)
+                        notificationScheduler?.scheduleTaskReminder(
+                            taskId = updatedTask.id,
+                            deadlineMillis = deadline,
+                            reminderTimeMillis = DeadlineCalculator.calculateReminderTimeMillis(deadline)
+                        )
+                    }
+                }
             }
         }
     }
@@ -129,12 +165,19 @@ class HomeViewModel(
 
     class Factory(
         private val repository: TaskRepository = NetworkTaskRepository(),
-        private val profileStorage: UserProfileStorage? = null
+        private val profileStorage: UserProfileStorage? = null,
+        private val notificationScheduler: NotificationScheduler? = null,
+        private val settingsStorage: SettingsStorage? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(HomeViewModel::class.java)) {
-                return HomeViewModel(repository = repository, profileStorage = profileStorage) as T
+                return HomeViewModel(
+                    repository = repository,
+                    profileStorage = profileStorage,
+                    notificationScheduler = notificationScheduler,
+                    settingsStorage = settingsStorage
+                ) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }

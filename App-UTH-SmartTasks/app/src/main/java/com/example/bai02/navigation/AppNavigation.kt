@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.bai02.data.local.AppDatabase
 import com.example.bai02.data.local.AppSessionManager
 import com.example.bai02.data.local.SettingsManager
 import com.example.bai02.data.local.SettingsStorage
@@ -24,15 +25,23 @@ import com.example.bai02.data.local.UserProfileStorage
 import com.example.bai02.data.repository.AuthRepository
 import com.example.bai02.data.repository.FirebaseAuthRepository
 import com.example.bai02.data.repository.NetworkTaskRepository
+import com.example.bai02.data.repository.NotificationRepository
+import com.example.bai02.data.repository.OfflineFirstTaskRepository
+import com.example.bai02.data.repository.RoomNotificationRepository
+import com.example.bai02.data.repository.TaskRepository
 import com.example.bai02.ui.screens.auth.LoginScreen
 import com.example.bai02.ui.screens.create.CreateTaskScreen
+import com.example.bai02.ui.screens.create.CreateTaskViewModel
 import com.example.bai02.ui.screens.detail.DetailScreen
 import com.example.bai02.ui.screens.detail.DetailViewModel
 import com.example.bai02.ui.screens.home.HomeScreen
 import com.example.bai02.ui.screens.home.HomeViewModel
+import com.example.bai02.ui.screens.notifications.NotificationViewModel
 import com.example.bai02.ui.screens.onboarding.MainOnboardingScreen
 import com.example.bai02.ui.screens.onboarding.StartScreen
 import com.example.bai02.ui.screens.profile.ProfileScreen
+import com.example.bai02.worker.NotificationScheduler
+import com.example.bai02.worker.WorkManagerNotificationScheduler
 import kotlinx.coroutines.delay
 
 // =========================================================================
@@ -110,14 +119,46 @@ internal fun resolveStartDestination(
 fun AppNavigation(
     navViewModel: AppNavigationViewModel = viewModel(),
     settingsManager: SettingsStorage? = null,
-    profileStorage: UserProfileStorage? = null
+    profileStorage: UserProfileStorage? = null,
+    taskRepository: TaskRepository? = null,
+    notificationRepository: NotificationRepository? = null,
+    notificationScheduler: NotificationScheduler? = null,
+    onSyncNotificationSchedules: suspend () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val resolvedSettingsStorage = remember(context, settingsManager) {
+        settingsManager ?: SettingsManager(context.applicationContext)
+    }
     val resolvedProfileStorage = remember(context, profileStorage) {
         profileStorage ?: UserProfileManager(context.applicationContext)
     }
+    val database = remember(context) {
+        AppDatabase.getInstance(context.applicationContext)
+    }
+    val resolvedTaskRepository = remember(database, taskRepository) {
+        taskRepository ?: OfflineFirstTaskRepository(
+            taskDao = database.taskDao(),
+            categoryDao = database.categoryDao()
+        )
+    }
+    val resolvedNotificationRepository = remember(database, notificationRepository) {
+        notificationRepository ?: RoomNotificationRepository(database.notificationDao())
+    }
+    val resolvedScheduler = remember(context, notificationScheduler) {
+        notificationScheduler ?: WorkManagerNotificationScheduler(context.applicationContext)
+    }
     val homeViewModel: HomeViewModel = viewModel(
-        factory = HomeViewModel.Factory(profileStorage = resolvedProfileStorage)
+        factory = HomeViewModel.Factory(
+            repository = resolvedTaskRepository,
+            profileStorage = resolvedProfileStorage,
+            notificationScheduler = resolvedScheduler,
+            settingsStorage = resolvedSettingsStorage
+        )
+    )
+    val notificationViewModel: NotificationViewModel = viewModel(
+        factory = NotificationViewModel.Factory(
+            notificationRepository = resolvedNotificationRepository
+        )
     )
     val sessionManager = remember(context) { AppSessionManager(context) }
     val authRepository: AuthRepository = remember { FirebaseAuthRepository() }
@@ -194,7 +235,9 @@ fun AppNavigation(
             AppScreen.Home -> {
                 HomeScreen(
                     viewModel = homeViewModel,
-                    settingsStorage = settingsManager,
+                    notificationViewModel = notificationViewModel,
+                    settingsStorage = resolvedSettingsStorage,
+                    onSyncNotificationSchedules = onSyncNotificationSchedules,
                     onAddNewTaskClick = {
                         navigator.navigateTo(AppScreen.CreateTask)
                     },
@@ -209,7 +252,15 @@ fun AppNavigation(
 
             // 5. Màn hình Tạo công việc mới (CreateTask)
             AppScreen.CreateTask -> {
+                val createTaskViewModel: CreateTaskViewModel = viewModel(
+                    factory = CreateTaskViewModel.Factory(
+                        repository = resolvedTaskRepository,
+                        notificationScheduler = resolvedScheduler,
+                        settingsStorage = resolvedSettingsStorage
+                    )
+                )
                 CreateTaskScreen(
+                    viewModel = createTaskViewModel,
                     onNavigateBack = {
                         navigator.popBackStack()
                     },
@@ -224,6 +275,7 @@ fun AppNavigation(
             AppScreen.Profile -> {
                 ProfileScreen(
                     profileStorage = resolvedProfileStorage,
+                    taskRepository = resolvedTaskRepository,
                     onNavigateBackToSettings = {
                         navigator.popBackStack()
                     },
@@ -240,7 +292,12 @@ fun AppNavigation(
             is AppScreen.Detail -> {
                 val detailViewModel: DetailViewModel = viewModel(
                     key = "detail_${screen.taskId}",
-                    factory = DetailViewModel.Factory(profileStorage = resolvedProfileStorage)
+                    factory = DetailViewModel.Factory(
+                        repository = resolvedTaskRepository,
+                        profileStorage = resolvedProfileStorage,
+                        notificationScheduler = resolvedScheduler,
+                        settingsStorage = resolvedSettingsStorage
+                    )
                 )
                 DetailScreen(
                     taskId = screen.taskId,

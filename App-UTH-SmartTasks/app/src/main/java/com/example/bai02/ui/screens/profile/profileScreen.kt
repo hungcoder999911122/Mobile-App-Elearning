@@ -32,6 +32,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bai02.R
 import com.example.bai02.data.local.UserProfileManager
 import com.example.bai02.data.local.UserProfileStorage
+import com.example.bai02.data.repository.NetworkTaskRepository
+import com.example.bai02.data.repository.TaskRepository
 import com.example.bai02.data.model.DayActivity
 import com.example.bai02.data.model.ProfileUiState
 import com.example.bai02.data.model.UserProfile
@@ -53,6 +55,7 @@ import com.example.bai02.data.repository.ProfileRepository
 fun ProfileScreen(
     modifier: Modifier = Modifier,
     profileStorage: UserProfileStorage? = null,
+    taskRepository: TaskRepository = remember { NetworkTaskRepository() },
     onNavigateBackToSettings: () -> Unit = {},
     onLogoutClick: () -> Unit = {}
 ) {
@@ -61,7 +64,10 @@ fun ProfileScreen(
         profileStorage ?: UserProfileManager(context.applicationContext)
     }
     val profileViewModel: ProfileViewModel = viewModel(
-        factory = ProfileViewModel.Factory(profileStorage = resolvedStorage)
+        factory = ProfileViewModel.Factory(
+            profileStorage = resolvedStorage,
+            taskRepository = taskRepository
+        )
     )
     val uiState by profileViewModel.uiState.collectAsState()
 

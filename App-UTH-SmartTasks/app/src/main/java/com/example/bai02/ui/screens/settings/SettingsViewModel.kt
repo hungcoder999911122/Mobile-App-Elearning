@@ -20,7 +20,8 @@ import kotlinx.coroutines.launch
 class SettingsViewModel(
     private val settingsStorage: SettingsStorage,
     initialUserInitials: String = "K",
-    private val onApplyLocale: (String) -> Unit = {}
+    private val onApplyLocale: (String) -> Unit = {},
+    private val onSyncNotificationSchedules: suspend () -> Unit = {}
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -73,6 +74,7 @@ class SettingsViewModel(
     fun onReminder15mChanged(enabled: Boolean) {
         viewModelScope.launch {
             settingsStorage.updateReminder15m(enabled)
+            onSyncNotificationSchedules()
         }
     }
 
@@ -85,13 +87,15 @@ class SettingsViewModel(
     fun onDailySummaryChanged(enabled: Boolean) {
         viewModelScope.launch {
             settingsStorage.updateDailySummary(enabled)
+            onSyncNotificationSchedules()
         }
     }
 
     class Factory(
         private val settingsStorage: SettingsStorage,
         private val userInitials: String = "K",
-        private val onApplyLocale: (String) -> Unit = {}
+        private val onApplyLocale: (String) -> Unit = {},
+        private val onSyncNotificationSchedules: suspend () -> Unit = {}
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -99,7 +103,8 @@ class SettingsViewModel(
                 return SettingsViewModel(
                     settingsStorage = settingsStorage,
                     initialUserInitials = userInitials,
-                    onApplyLocale = onApplyLocale
+                    onApplyLocale = onApplyLocale,
+                    onSyncNotificationSchedules = onSyncNotificationSchedules
                 ) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
