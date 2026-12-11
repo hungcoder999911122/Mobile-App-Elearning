@@ -40,12 +40,14 @@ fun TaskEntity.toDomain(category: TaskCategory? = null): Task {
 }
 
 fun Task.toEntity(
+    ownerId: String = "",
     deadlineMillis: Long? = null,
     reminderTimeMillis: Long? = null,
     isSynced: Boolean = false,
     updatedAt: Long = System.currentTimeMillis()
 ): TaskEntity = TaskEntity(
     id = id,
+    ownerId = ownerId,
     title = title,
     description = note,
     categoryId = category.id,

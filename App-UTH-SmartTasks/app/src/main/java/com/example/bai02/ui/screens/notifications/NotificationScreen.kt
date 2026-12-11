@@ -44,7 +44,6 @@ import com.example.bai02.data.model.NotificationItem
 import com.example.bai02.data.model.NotificationType
 import com.example.bai02.data.model.NotificationUiState
 
-private val NotificationPrimaryBlue = Color(0xFF2F69FE)
 private val NotificationTextPrimary = Color(0xFF111827)
 private val NotificationTextSecondary = Color(0xFF6B7280)
 private val NotificationTextMuted = Color(0xFF94A3B8)
@@ -382,11 +381,12 @@ private data class NotificationVisualStyle(
     val containerColor: Color
 )
 
+@Composable
 private fun NotificationType.toVisualStyle(): NotificationVisualStyle = when (this) {
     NotificationType.UPCOMING_DEADLINE -> NotificationVisualStyle(
         icon = Icons.Outlined.Alarm,
-        iconTint = NotificationPrimaryBlue,
-        containerColor = Color(0xFFE8F0FE)
+        iconTint = MaterialTheme.colorScheme.primary,
+        containerColor = MaterialTheme.colorScheme.primaryContainer
     )
     NotificationType.OVERDUE -> NotificationVisualStyle(
         icon = Icons.Outlined.WarningAmber,

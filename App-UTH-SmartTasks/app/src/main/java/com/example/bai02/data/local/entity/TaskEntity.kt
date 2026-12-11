@@ -10,11 +10,15 @@ import com.example.bai02.data.model.Subtask
  */
 @Entity(
     tableName = "tasks",
-    indices = [Index(value = ["categoryId"])]
+    indices = [
+        Index(value = ["categoryId"]),
+        Index(value = ["ownerId"])
+    ]
 )
 data class TaskEntity(
     @PrimaryKey
     val id: String,
+    val ownerId: String = "",
     val title: String,
     val description: String? = null,
     val categoryId: String,

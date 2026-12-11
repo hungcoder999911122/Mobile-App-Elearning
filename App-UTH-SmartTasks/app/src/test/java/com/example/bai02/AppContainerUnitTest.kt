@@ -1,5 +1,6 @@
 package com.example.bai02
 
+import android.content.Context
 import com.example.bai02.data.local.AppSettings
 import com.example.bai02.data.local.SessionStorage
 import com.example.bai02.data.local.SettingsStorage
@@ -107,6 +108,8 @@ private class FakeAppContainer(
 
     override val authRepository: AuthRepository = object : AuthRepository {
         override val currentUser: FirebaseUser? = null
+        override suspend fun signInWithGoogle(activityContext: Context, webClientId: String): Result<UserProfile> =
+            Result.failure(UnsupportedOperationException("Stub"))
         override fun signInAnonymously(onSuccess: (UserProfile) -> Unit, onError: (String) -> Unit) {}
         override fun signOut() {}
         override fun getUserProfile(): UserProfile = UserProfile()

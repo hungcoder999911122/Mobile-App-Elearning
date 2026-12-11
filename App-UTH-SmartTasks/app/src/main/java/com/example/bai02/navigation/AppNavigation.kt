@@ -12,8 +12,12 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.example.bai02.data.local.SessionStorage
 import com.example.bai02.data.local.SettingsStorage
 import com.example.bai02.data.local.UserProfileStorage
@@ -34,7 +38,7 @@ import com.example.bai02.ui.screens.onboarding.MainOnboardingScreen
 import com.example.bai02.ui.screens.onboarding.StartScreen
 import com.example.bai02.ui.screens.profile.ProfileScreen
 import com.example.bai02.worker.NotificationScheduler
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // =========================================================================
 // 1. OOP ROUTE DEFINITION (Sealed Hierarchy)
@@ -134,6 +138,8 @@ fun AppNavigation(
         )
     )
     val navigator = navViewModel.navigator
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
     // Xử lý nút Back vật lý của hệ điều hành Android
     BackHandler(enabled = navigator.canGoBack) {
@@ -144,7 +150,18 @@ fun AppNavigation(
     LaunchedEffect(Unit) {
         if (!navViewModel.hasResolvedStartDestination && navigator.currentScreen == AppScreen.Start) {
             delay(3000L)
-            val isLoggedIn = authRepository.currentUser != null || sessionManager.isDemoSignedIn()
+            val currentUser = authRepository.currentUser
+            val isLoggedIn = currentUser != null && !currentUser.isAnonymous
+            if (isLoggedIn) {
+                profileStorage.syncFromAuthProfile(authRepository.getUserProfile())
+                appContainer.refreshTaskSession()
+                homeViewModel.fetchTasks(forceRefresh = true)
+            } else {
+                sessionManager.setDemoSignedIn(false)
+                sessionManager.setGuestSessionActive(false)
+                profileStorage.resetToGuest()
+                appContainer.clearGuestSession()
+            }
             val destination = resolveStartDestination(
                 hasCompletedOnboarding = sessionManager.hasCompletedOnboarding(),
                 isLoggedIn = isLoggedIn
@@ -190,12 +207,26 @@ fun AppNavigation(
                 LoginScreen(
                     authRepository = authRepository,
                     showBackButton = navigator.canGoBack,
-                    onLoginSuccess = {
-                        sessionManager.setDemoSignedIn(true)
-                        navigator.navigateAndClear(AppScreen.Home)
+                    onLoginSuccess = { profile ->
+                        coroutineScope.launch {
+                            sessionManager.setGuestSessionActive(false)
+                            sessionManager.setDemoSignedIn(false)
+                            profileStorage.syncFromAuthProfile(profile)
+                            appContainer.refreshTaskSession()
+                            homeViewModel.fetchTasks(forceRefresh = true)
+                            navigator.navigateAndClear(AppScreen.Home)
+                        }
                     },
                     onGuestLogin = {
-                        navigator.navigateAndClear(AppScreen.Home)
+                        coroutineScope.launch {
+                            authRepository.signOut()
+                            sessionManager.setDemoSignedIn(false)
+                            sessionManager.setGuestSessionActive(true)
+                            profileStorage.resetToGuest()
+                            appContainer.clearGuestSession()
+                            homeViewModel.fetchTasks()
+                            navigator.navigateAndClear(AppScreen.Home)
+                        }
                     },
                     onBackClick = {
                         navigator.popBackStack()
@@ -252,10 +283,16 @@ fun AppNavigation(
                         navigator.popBackStack()
                     },
                     onLogoutClick = {
-                        authRepository.signOut()
-                        sessionManager.setDemoSignedIn(false)
-                        NetworkTaskRepository.clearCache()
-                        navigator.navigateAndClear(AppScreen.Login)
+                        coroutineScope.launch {
+                            authRepository.signOut()
+                            authRepository.clearCredentialState(context)
+                            sessionManager.setDemoSignedIn(false)
+                            sessionManager.setGuestSessionActive(false)
+                            profileStorage.resetToGuest()
+                            appContainer.clearGuestSession()
+                            NetworkTaskRepository.clearCache()
+                            navigator.navigateAndClear(AppScreen.Login)
+                        }
                     }
                 )
             }

@@ -8,10 +8,14 @@ import android.util.Log
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.example.bai02.data.local.AppSettings
@@ -86,11 +90,21 @@ class MainActivity : AppCompatActivity() {
                     LocaleHelper.applyLocale(appSettings.languageCode)
                 }
 
-                Bai01Theme(
-                    themeMode = appSettings.themeMode,
-                    accentColorHex = appSettings.accentColorHex
+                val baseContext = LocalContext.current
+                val localizedContext = remember(baseContext, appSettings.languageCode) {
+                    LocaleHelper.createLocalizedContext(baseContext, appSettings.languageCode)
+                }
+
+                CompositionLocalProvider(
+                    LocalContext provides localizedContext,
+                    LocalConfiguration provides localizedContext.resources.configuration
                 ) {
-                    AppNavigation(appContainer = appContainer)
+                    Bai01Theme(
+                        themeMode = appSettings.themeMode,
+                        accentColorHex = appSettings.accentColorHex
+                    ) {
+                        AppNavigation(appContainer = appContainer)
+                    }
                 }
             }
         }

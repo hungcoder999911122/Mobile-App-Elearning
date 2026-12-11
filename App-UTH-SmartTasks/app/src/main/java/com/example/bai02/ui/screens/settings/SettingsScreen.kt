@@ -31,6 +31,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.bai02.BuildConfig
 import com.example.bai02.R
 import com.example.bai02.data.local.LocaleHelper
 import com.example.bai02.data.local.SettingsManager
@@ -79,6 +81,10 @@ fun SettingsScreen(
         )
     )
     val uiState by settingsViewModel.uiState.collectAsState()
+
+    LaunchedEffect(userInitials) {
+        settingsViewModel.updateUserInitials(userInitials)
+    }
 
     SettingsScreenContent(
         uiState = uiState,
@@ -595,7 +601,7 @@ private fun GeneralSettingsCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = stringResource(R.string.settings_about_version),
+                    text = stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME),
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

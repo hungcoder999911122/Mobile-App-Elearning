@@ -31,7 +31,7 @@
     <string name="settings_language_label">Ngôn ngữ</string>
     <string name="settings_language_picker_title">Chọn ngôn ngữ</string>
     <string name="settings_about_label">Giới thiệu UTH Todo</string>
-    <string name="settings_about_version">Phiên bản 1.0</string>
+    <string name="settings_about_version">Phiên bản %1$s</string>
 
     <!-- Home & Tasks -->
     <string name="home_today_progress">Tiến độ hôm nay</string>
@@ -80,10 +80,104 @@
     <string name="profile_sync_never">Chưa đồng bộ</string>
     <string name="profile_privacy">Quyền riêng tư</string>
     <string name="profile_logout">Đăng xuất</string>
+    <string name="profile_crashlytics_test">Thử nghiệm Crashlytics (Gây sập app)</string>
     <string name="profile_edit_dialog_title">Chỉnh sửa hồ sơ</string>
     <string name="profile_edit_full_name">Tên hiển thị</string>
     <string name="profile_edit_greeting_name">Lời chào trên Trang chủ</string>
     <string name="profile_edit_email">Email</string>
     <string name="common_save">Lưu</string>
     <string name="common_cancel">Hủy</string>
+
+    <!-- Start & Onboarding -->
+    <string name="start_slogan">Việc học, việc nhà - gọn gàng mỗi ngày</string>
+    <string name="app_version_format">Phiên bản %1$s</string>
+    <string name="onboarding_skip">Bỏ qua</string>
+    <string name="onboarding_page1_title">Mọi việc, gọn trong một chỗ</string>
+    <string name="onboarding_page1_desc">Ghi lại bài tập, việc nhà, lịch hẹn. Không còn quên việc nào.</string>
+    <string name="onboarding_page2_title">Chia theo Học tập và Cuộc sống</string>
+    <string name="onboarding_page2_desc">Mỗi việc có nhóm riêng, nhìn là biết hôm nay cần làm gì.</string>
+    <string name="onboarding_page3_title">Nhắc đúng lúc</string>
+    <string name="onboarding_page3_desc">Bật thông báo để UTH Todo nhắc bạn trước hạn chót.</string>
+    <string name="onboarding_next">Tiếp tục</string>
+    <string name="onboarding_start_now">Bắt đầu ngay</string>
+
+    <!-- Login Screen -->
+    <string name="login_title">Chào mừng đến với UTH Todo</string>
+    <string name="login_subtitle">Đăng nhập để lưu công việc và đồng bộ trên mọi thiết bị của bạn.</string>
+    <string name="login_feature_backup">Tự động sao lưu, không lo mất dữ liệu</string>
+    <string name="login_feature_android">Nhắc việc thông minh trên thiết bị Android</string>
+    <string name="login_continue_google">Tiếp tục với Google</string>
+    <string name="login_or">hoặc</string>
+    <string name="login_guest_button">Dùng thử không cần tài khoản</string>
+    <string name="login_processing">Đang xử lý…</string>
+    <string name="login_terms_prefix">Khi tiếp tục, bạn đồng ý với</string>
+    <string name="login_terms_service">Điều khoản sử dụng</string>
+    <string name="login_terms_and">và</string>
+    <string name="login_terms_privacy">Chính sách quyền riêng tư</string>
+    <string name="login_terms_suffix">của UTH Todo.</string>
+    <string name="login_no_network">Đăng nhập thất bại: Không có kết nối mạng!</string>
+    <string name="login_success_welcome">Đăng nhập thành công! Chào %1$s</string>
+    <string name="login_google_failed">Đăng nhập Google thất bại!</string>
+
+    <!-- Categories, Filters & Home Dynamic -->
+    <string name="category_study">Học tập</string>
+    <string name="category_life">Cuộc sống</string>
+    <string name="filter_all">Tất cả</string>
+    <string name="guest_name">Khách</string>
+    <string name="home_greeting">Chào %1$s</string>
+    <string name="home_banner_default">Bắt đầu từ việc nhỏ nhất nhé.</string>
+
+    <!-- Create Task Screen -->
+    <string name="create_new_task">Việc mới</string>
+    <string name="create_saving">Đang lưu…</string>
+    <string name="create_save_task">Lưu công việc</string>
+    <string name="create_task_name">Tên công việc</string>
+    <string name="create_task_name_hint">Ví dụ: Ôn chương 4 – Giải thuật</string>
+    <string name="create_note">Ghi chú</string>
+    <string name="create_note_hint">Thêm ghi chú (không bắt buộc)</string>
+    <string name="create_section_group">Nhóm</string>
+    <string name="create_section_date">Ngày</string>
+    <string name="create_section_time">Giờ</string>
+    <string name="create_pick_time">Chọn giờ</string>
+    <string name="create_section_priority">Mức ưu tiên</string>
+    <string name="create_remind_me">Nhắc tôi</string>
+    <string name="create_remind_before_15m">Trước 15 phút</string>
+    <string name="create_remind_none">Không nhắc</string>
+    <string name="create_date_today">Hôm nay</string>
+    <string name="create_date_tomorrow">Ngày mai</string>
+    <string name="create_date_this_week">Tuần này</string>
+    <string name="priority_low">Thấp</string>
+    <string name="priority_medium">Vừa</string>
+    <string name="priority_high">Cao</string>
+    <string name="priority_badge_low">Ưu tiên thấp</string>
+    <string name="priority_badge_medium">Ưu tiên vừa</string>
+    <string name="priority_badge_high">Ưu tiên cao</string>
+    <string name="common_done">Xong</string>
+    <string name="weekday_mon">T2</string>
+    <string name="weekday_tue">T3</string>
+    <string name="weekday_wed">T4</string>
+    <string name="weekday_thu">T5</string>
+    <string name="weekday_fri">T6</string>
+    <string name="weekday_sat">T7</string>
+    <string name="weekday_sun">CN</string>
+
+    <!-- Detail Screen -->
+    <string name="detail_load_error">Lỗi tải thông tin chi tiết!</string>
+    <string name="detail_delete_title">Xóa công việc</string>
+    <string name="detail_delete_confirm">Bạn có chắc chắn muốn xóa công việc này không? Thao tác này không thể hoàn tác.</string>
+    <string name="detail_delete_action">Xóa</string>
+    <string name="detail_add_subtask">Thêm việc nhỏ</string>
+    <string name="detail_subtask_hint">Nhập tên việc nhỏ…</string>
+    <string name="detail_no_note">Không có ghi chú.</string>
+    <string name="detail_edit_subtask_desc">Sửa việc nhỏ</string>
+    <string name="detail_delete_subtask_desc">Xóa việc nhỏ</string>
+    <string name="detail_back_desc">Quay lại</string>
+    <string name="detail_add_action">Thêm</string>
+    <string name="detail_edit">Sửa</string>
+    <string name="detail_done_badge">Đã xong</string>
+    <string name="detail_deadline">Hạn chót</string>
+    <string name="detail_reminder">Nhắc nhở</string>
+    <string name="detail_subtasks">Việc nhỏ</string>
+    <string name="detail_mark_done">Đánh dấu hoàn thành</string>
+    <string name="detail_mark_undone">Đánh dấu chưa xong</string>
 </resources>

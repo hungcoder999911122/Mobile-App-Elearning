@@ -15,8 +15,14 @@ interface TaskDao {
     @Query("SELECT * FROM tasks ORDER BY updatedAt DESC")
     fun observeAllTasks(): Flow<List<TaskEntity>>
 
+    @Query("SELECT * FROM tasks WHERE ownerId = :ownerId ORDER BY updatedAt DESC")
+    fun observeTasksByOwner(ownerId: String): Flow<List<TaskEntity>>
+
     @Query("SELECT * FROM tasks WHERE id = :taskId LIMIT 1")
     fun observeTaskById(taskId: String): Flow<TaskEntity?>
+
+    @Query("SELECT * FROM tasks WHERE id = :taskId AND ownerId = :ownerId LIMIT 1")
+    fun observeTaskByIdForOwner(taskId: String, ownerId: String): Flow<TaskEntity?>
 
     @Query("SELECT * FROM tasks WHERE categoryId = :categoryId ORDER BY updatedAt DESC")
     fun observeTasksByCategory(categoryId: String): Flow<List<TaskEntity>>
@@ -36,6 +42,12 @@ interface TaskDao {
 
     @Query("DELETE FROM tasks WHERE id = :taskId")
     suspend fun deleteTaskById(taskId: String)
+
+    @Query("DELETE FROM tasks WHERE id = :taskId AND ownerId = :ownerId")
+    suspend fun deleteTaskByIdForOwner(taskId: String, ownerId: String)
+
+    @Query("DELETE FROM tasks WHERE ownerId = :ownerId")
+    suspend fun deleteTasksByOwner(ownerId: String)
 
     @Query("DELETE FROM tasks")
     suspend fun deleteAllTasks()

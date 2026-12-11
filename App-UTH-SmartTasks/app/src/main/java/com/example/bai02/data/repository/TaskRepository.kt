@@ -2,9 +2,11 @@ package com.example.bai02.data.repository
 
 import com.example.bai02.data.local.dao.CategoryDao
 import com.example.bai02.data.local.dao.TaskDao
+import com.example.bai02.data.local.entity.TaskEntity
 import com.example.bai02.data.local.mapper.toDomain
 import com.example.bai02.data.local.mapper.toEntity
 import com.example.bai02.data.model.CreateTaskRequest
+import com.example.bai02.data.model.DateTextFormatter
 import com.example.bai02.data.model.HomeUiState
 import com.example.bai02.data.model.Subtask
 import com.example.bai02.data.model.SubtaskDto
@@ -15,12 +17,20 @@ import com.example.bai02.data.model.toDomainTask
 import com.example.bai02.data.network.RetrofitClient
 import com.example.bai02.data.network.TaskApiService
 import com.example.bai02.worker.DeadlineCalculator
+import com.google.android.gms.tasks.Task as GmsTask
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.suspendCancellableCoroutine
 import retrofit2.HttpException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /**
  * Interface Repository (OOP - Tính trừu tượng Abstraction & Dependency Inversion trong SOLID).
@@ -69,19 +79,123 @@ interface TaskRepository {
 }
 
 /**
+ * Abstraction đồng bộ dữ liệu công việc lên Cloud theo từng user (uid).
+ */
+interface TaskRemoteSyncDataSource {
+    suspend fun fetchTasks(ownerId: String): List<Task>
+    suspend fun upsertTask(ownerId: String, task: Task)
+    suspend fun deleteTask(ownerId: String, taskId: String)
+}
+
+/**
+ * Đồng bộ công việc người dùng thật với Cloud Firestore theo đường dẫn users/{uid}/tasks/{taskId}.
+ */
+class FirestoreSyncDataSource(
+    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
+) : TaskRemoteSyncDataSource {
+
+    private fun tasksCollection(ownerId: String) =
+        firestore.collection("users").document(ownerId).collection("tasks")
+
+    override suspend fun fetchTasks(ownerId: String): List<Task> {
+        val snapshot = tasksCollection(ownerId).get().awaitResult()
+        val categoriesById = TaskCategory.getDefaultCategories().associateBy { it.id }
+        return snapshot.documents.mapNotNull { doc ->
+            val title = doc.getString("title") ?: return@mapNotNull null
+            val categoryId = doc.getString("categoryId") ?: TaskCategory.HOC_TAP.id
+            val category = categoriesById[categoryId] ?: TaskCategory.HOC_TAP
+            val rawSubtasks = doc.get("subtasks") as? List<*>
+            val subtasks = rawSubtasks.orEmpty().mapIndexedNotNull { index, item ->
+                val map = item as? Map<*, *> ?: return@mapIndexedNotNull null
+                Subtask(
+                    id = map["id"]?.toString() ?: index.toString(),
+                    title = map["title"]?.toString() ?: "",
+                    isCompleted = map["isCompleted"] as? Boolean ?: false
+                )
+            }
+            Task(
+                id = doc.getString("id") ?: doc.id,
+                title = title,
+                category = category,
+                time = doc.getString("time") ?: "09:00",
+                date = doc.getString("date"),
+                isUrgent = doc.getBoolean("isUrgent") ?: false,
+                isCompleted = doc.getBoolean("isCompleted") ?: false,
+                note = doc.getString("note"),
+                priorityText = doc.getString("priorityText") ?: "Ưu tiên vừa",
+                remindText = doc.getString("remindText") ?: "Trước 15 phút",
+                subtasks = subtasks
+            )
+        }
+    }
+
+    override suspend fun upsertTask(ownerId: String, task: Task) {
+        val payload = hashMapOf(
+            "id" to task.id,
+            "title" to task.title,
+            "categoryId" to task.category.id,
+            "time" to task.time,
+            "date" to task.date,
+            "isUrgent" to task.isUrgent,
+            "isCompleted" to task.isCompleted,
+            "note" to task.note,
+            "priorityText" to task.priorityText,
+            "remindText" to task.remindText,
+            "subtasks" to task.subtasks.map { sub ->
+                mapOf(
+                    "id" to sub.id,
+                    "title" to sub.title,
+                    "isCompleted" to sub.isCompleted
+                )
+            },
+            "updatedAt" to System.currentTimeMillis()
+        )
+        tasksCollection(ownerId).document(task.id).set(payload).awaitResult()
+    }
+
+    override suspend fun deleteTask(ownerId: String, taskId: String) {
+        tasksCollection(ownerId).document(taskId).delete().awaitResult()
+    }
+
+    private suspend fun <T> GmsTask<T>.awaitResult(): T = suspendCancellableCoroutine { cont ->
+        addOnSuccessListener { result ->
+            if (cont.isActive) cont.resume(result)
+        }
+        addOnFailureListener { exception ->
+            if (cont.isActive) cont.resumeWithException(exception)
+        }
+        addOnCanceledListener {
+            if (cont.isActive) cont.cancel()
+        }
+    }
+}
+
+/**
  * Offline-First Repository sử dụng Room (TaskDao, CategoryDao) làm nguồn dữ liệu chính (Single Source of Truth).
- * Chỉ đồng bộ bổ sung từ Mock API khi DB rỗng hoặc khi làm mới an toàn, không ghi đè dữ liệu người dùng.
+ * - Với Google User (ownerId khác rỗng): lọc dữ liệu Room theo ownerId, đồng bộ với Cloud Firestore, bỏ qua Mock API tĩnh.
+ * - Với môi trường test mặc định (ownerId rỗng và không có Firestore): giữ tương thích Mock API cho unit test cũ.
  */
 class OfflineFirstTaskRepository(
     private val taskDao: TaskDao,
     private val categoryDao: CategoryDao,
-    private val apiService: TaskApiService = RetrofitClient.taskApiService
+    private val apiService: TaskApiService = RetrofitClient.taskApiService,
+    private val ownerIdProvider: () -> String = { "" },
+    private val firestoreSyncDataSource: TaskRemoteSyncDataSource? = null
 ) : TaskRepository {
+
+    private fun currentOwnerId(): String = ownerIdProvider().trim()
+
+    private fun observeOwnerEntities(ownerId: String): Flow<List<TaskEntity>> =
+        if (ownerId.isNotEmpty()) {
+            taskDao.observeTasksByOwner(ownerId)
+        } else {
+            taskDao.observeAllTasks()
+        }
 
     override fun getInitialHomeUiState(): HomeUiState {
         return HomeUiState(
             user = UserProfile(),
-            dateText = "Thứ Ba, 20 tháng 10",
+            dateText = DateTextFormatter.formatToday(),
             hasUnreadNotifications = false,
             categories = TaskCategory.getDefaultCategories(),
             tasks = emptyList()
@@ -97,9 +211,10 @@ class OfflineFirstTaskRepository(
             }
         }
 
-    override fun observeTasks(): Flow<List<Task>> =
-        combine(
-            taskDao.observeAllTasks(),
+    override fun observeTasks(): Flow<List<Task>> {
+        val ownerId = currentOwnerId()
+        return combine(
+            observeOwnerEntities(ownerId),
             observeCategories()
         ) { taskEntities, categories ->
             val categoryMap = categories.associateBy { it.id }
@@ -107,6 +222,7 @@ class OfflineFirstTaskRepository(
                 entity.toDomain(category = categoryMap[entity.categoryId])
             }
         }
+    }
 
     private suspend fun ensureDefaultCategoriesSeeded() {
         val current = categoryDao.observeAllCategories().first()
@@ -121,7 +237,45 @@ class OfflineFirstTaskRepository(
         forceRefresh: Boolean
     ): Result<List<Task>> {
         ensureDefaultCategoriesSeeded()
-        val localEntities = taskDao.observeAllTasks().first()
+        val ownerId = currentOwnerId()
+        val localEntities = observeOwnerEntities(ownerId).first()
+
+        // Luồng Google User (ownerId != "") -> dùng Room + Firestore, tuyệt đối bỏ qua Mock API tĩnh
+        if (ownerId.isNotEmpty()) {
+            val remoteSync = firestoreSyncDataSource
+            if (remoteSync != null) {
+                try {
+                    val unsynced = localEntities.filter { !it.isSynced }
+                    for (entity in unsynced) {
+                        remoteSync.upsertTask(ownerId, entity.toDomain())
+                        taskDao.upsertTask(entity.copy(isSynced = true))
+                    }
+
+                    if (localEntities.isEmpty() || forceRefresh) {
+                        val remoteTasks = remoteSync.fetchTasks(ownerId)
+                        val refreshedLocal = observeOwnerEntities(ownerId).first()
+                        val existingIds = refreshedLocal.map { it.id }.toSet()
+                        val newOnly = remoteTasks
+                            .filter { it.id !in existingIds }
+                            .map { task ->
+                                val deadline = DeadlineCalculator.calculateDeadlineMillis(task.date, task.time)
+                                task.toEntity(
+                                    ownerId = ownerId,
+                                    deadlineMillis = deadline,
+                                    reminderTimeMillis = DeadlineCalculator.calculateReminderTimeMillis(deadline),
+                                    isSynced = true
+                                )
+                            }
+                        if (newOnly.isNotEmpty()) {
+                            taskDao.upsertTasks(newOnly)
+                        }
+                    }
+                } catch (_: Exception) {
+                    // Offline: vẫn trả về dữ liệu Room của đúng ownerId
+                }
+            }
+            return Result.success(observeTasks().first())
+        }
 
         // Nếu đã có dữ liệu local và không yêu cầu làm mới -> trả về ngay từ Room (Offline-First)
         if (localEntities.isNotEmpty() && !forceRefresh && status == null) {
@@ -136,6 +290,7 @@ class OfflineFirstTaskRepository(
                 val seeded = remoteTasks.map { task ->
                     val deadline = DeadlineCalculator.calculateDeadlineMillis(task.date, task.time)
                     task.toEntity(
+                        ownerId = ownerId,
                         deadlineMillis = deadline,
                         reminderTimeMillis = DeadlineCalculator.calculateReminderTimeMillis(deadline),
                         isSynced = true
@@ -150,6 +305,7 @@ class OfflineFirstTaskRepository(
                     .map { task ->
                         val deadline = DeadlineCalculator.calculateDeadlineMillis(task.date, task.time)
                         task.toEntity(
+                            ownerId = ownerId,
                             deadlineMillis = deadline,
                             reminderTimeMillis = DeadlineCalculator.calculateReminderTimeMillis(deadline),
                             isSynced = true
@@ -171,11 +327,20 @@ class OfflineFirstTaskRepository(
     }
 
     override suspend fun getTaskDetail(id: String): Result<Task> {
+        val ownerId = currentOwnerId()
         return try {
-            val localEntity = taskDao.observeTaskById(id).first()
+            val localEntity = if (ownerId.isNotEmpty()) {
+                taskDao.observeTaskByIdForOwner(id, ownerId).first()
+            } else {
+                taskDao.observeTaskById(id).first()
+            }
             if (localEntity != null) {
                 val cat = categoryDao.getCategoryById(localEntity.categoryId)?.toDomain()
                 return Result.success(localEntity.toDomain(category = cat))
+            }
+
+            if (ownerId.isNotEmpty()) {
+                return Result.failure(NoSuchElementException("Không tìm thấy công việc với ID: $id"))
             }
 
             val dto = apiService.getTaskDetail(id)
@@ -183,6 +348,7 @@ class OfflineFirstTaskRepository(
             val deadline = DeadlineCalculator.calculateDeadlineMillis(fromDto.date, fromDto.time)
             taskDao.upsertTask(
                 fromDto.toEntity(
+                    ownerId = ownerId,
                     deadlineMillis = deadline,
                     reminderTimeMillis = DeadlineCalculator.calculateReminderTimeMillis(deadline),
                     isSynced = true
@@ -195,9 +361,10 @@ class OfflineFirstTaskRepository(
     }
 
     override suspend fun createTask(request: CreateTaskRequest): Result<Task> {
+        val ownerId = currentOwnerId()
         return try {
             ensureDefaultCategoriesSeeded()
-            val existingTasks = taskDao.observeAllTasks().first()
+            val existingTasks = observeOwnerEntities(ownerId).first()
             val maxNumericId = existingTasks.mapNotNull { it.id.toIntOrNull() }.maxOrNull() ?: 0
             var candidate = maxNumericId + 1
             val existingIds = existingTasks.map { it.id }.toSet()
@@ -216,17 +383,25 @@ class OfflineFirstTaskRepository(
 
             // 1. Lưu ngay vào Room (hoạt động bình thường kể cả khi mất mạng)
             val entity = createdTask.toEntity(
+                ownerId = ownerId,
                 deadlineMillis = deadlineMillis,
                 reminderTimeMillis = reminderTimeMillis,
                 isSynced = false
             )
             taskDao.upsertTask(entity)
 
-            // 2. Đồng bộ lên server nếu có mạng (không làm thất bại thao tác offline)
+            // 2. Đồng bộ lên Firestore (Google user) hoặc API (test mode) nếu có mạng
             try {
-                val response = apiService.createTask(request)
-                if (response.isSuccessful) {
-                    taskDao.upsertTask(entity.copy(isSynced = true))
+                if (ownerId.isNotEmpty()) {
+                    firestoreSyncDataSource?.let { remote ->
+                        remote.upsertTask(ownerId, createdTask)
+                        taskDao.upsertTask(entity.copy(isSynced = true))
+                    }
+                } else {
+                    val response = apiService.createTask(request)
+                    if (response.isSuccessful) {
+                        taskDao.upsertTask(entity.copy(isSynced = true))
+                    }
                 }
             } catch (_: Exception) {
                 // Giữ isSynced = false trong Room
@@ -243,9 +418,13 @@ class OfflineFirstTaskRepository(
     }
 
     override suspend fun updateTask(id: String, fields: Map<String, Any?>): Result<Task> {
+        val ownerId = currentOwnerId()
         return try {
-            val currentEntity = taskDao.observeTaskById(id).first()
-                ?: return Result.failure(Exception("Không tìm thấy công việc với ID: $id"))
+            val currentEntity = if (ownerId.isNotEmpty()) {
+                taskDao.observeTaskByIdForOwner(id, ownerId).first()
+            } else {
+                taskDao.observeTaskById(id).first()
+            } ?: return Result.failure(Exception("Không tìm thấy công việc với ID: $id"))
 
             var task = currentEntity.toDomain()
             if (fields.containsKey("done")) {
@@ -272,6 +451,7 @@ class OfflineFirstTaskRepository(
             }
 
             val updatedEntity = task.toEntity(
+                ownerId = currentEntity.ownerId,
                 deadlineMillis = currentEntity.deadlineMillis,
                 reminderTimeMillis = currentEntity.reminderTimeMillis,
                 isSynced = false,
@@ -280,8 +460,15 @@ class OfflineFirstTaskRepository(
             taskDao.upsertTask(updatedEntity)
 
             try {
-                apiService.updateTask(id, fields)
-                taskDao.upsertTask(updatedEntity.copy(isSynced = true))
+                if (ownerId.isNotEmpty()) {
+                    firestoreSyncDataSource?.let { remote ->
+                        remote.upsertTask(ownerId, task)
+                        taskDao.upsertTask(updatedEntity.copy(isSynced = true))
+                    }
+                } else {
+                    apiService.updateTask(id, fields)
+                    taskDao.upsertTask(updatedEntity.copy(isSynced = true))
+                }
             } catch (_: Exception) {
                 // Giữ thay đổi trong Room khi offline
             }
@@ -293,18 +480,82 @@ class OfflineFirstTaskRepository(
     }
 
     override suspend fun deleteTask(id: String): Result<Unit> {
+        val ownerId = currentOwnerId()
         return try {
-            taskDao.deleteTaskById(id)
-            try {
-                apiService.deleteTask(id)
-            } catch (_: Exception) {
-                // Đã xóa ở Room
+            if (ownerId.isNotEmpty()) {
+                taskDao.deleteTaskByIdForOwner(id, ownerId)
+                try {
+                    firestoreSyncDataSource?.deleteTask(ownerId, id)
+                } catch (_: Exception) {
+                    // Đã xóa ở Room
+                }
+            } else {
+                taskDao.deleteTaskById(id)
+                try {
+                    apiService.deleteTask(id)
+                } catch (_: Exception) {
+                    // Đã xóa ở Room
+                }
             }
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
+}
+
+/**
+ * Repository điều phối tự động giữa luồng Khách (RAM + Mock API) và Google User (Room theo uid + Firestore).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class SessionAwareTaskRepository(
+    private val guestRepository: InMemoryGuestTaskRepository,
+    private val userRepository: OfflineFirstTaskRepository,
+    private val isGoogleUserActive: () -> Boolean
+) : TaskRepository {
+
+    private val sessionVersion = MutableStateFlow(0)
+
+    private fun activeRepo(): TaskRepository =
+        if (isGoogleUserActive()) userRepository else guestRepository
+
+    fun refreshSession() {
+        sessionVersion.value += 1
+    }
+
+    fun clearGuestSession() {
+        guestRepository.clear()
+        refreshSession()
+    }
+
+    override fun getInitialHomeUiState(): HomeUiState = activeRepo().getInitialHomeUiState()
+
+    override fun observeTasks(): Flow<List<Task>> =
+        sessionVersion.flatMapLatest { activeRepo().observeTasks() }
+
+    override fun observeCategories(): Flow<List<TaskCategory>> =
+        sessionVersion.flatMapLatest { activeRepo().observeCategories() }
+
+    override suspend fun getTasks(
+        status: Int?,
+        delay: String?,
+        forceRefresh: Boolean
+    ): Result<List<Task>> = activeRepo().getTasks(status, delay, forceRefresh)
+
+    override suspend fun getTaskDetail(id: String): Result<Task> =
+        activeRepo().getTaskDetail(id)
+
+    override suspend fun createTask(request: CreateTaskRequest): Result<Task> =
+        activeRepo().createTask(request)
+
+    override suspend fun updateTaskDone(id: String, isDone: Boolean): Result<Task> =
+        activeRepo().updateTaskDone(id, isDone)
+
+    override suspend fun updateTask(id: String, fields: Map<String, Any?>): Result<Task> =
+        activeRepo().updateTask(id, fields)
+
+    override suspend fun deleteTask(id: String): Result<Unit> =
+        activeRepo().deleteTask(id)
 }
 
 /**
@@ -331,7 +582,7 @@ class NetworkTaskRepository(
     override fun getInitialHomeUiState(): HomeUiState {
         return HomeUiState(
             user = UserProfile(),
-            dateText = "Thứ Ba, 20 tháng 10",
+            dateText = DateTextFormatter.formatToday(),
             hasUnreadNotifications = true,
             categories = TaskCategory.getDefaultCategories(),
             tasks = cachedTasks.toList()
@@ -541,7 +792,7 @@ class FakeTaskRepository : TaskRepository {
                 greetingName = "UTH!",
                 customInitials = "MA"
             ),
-            dateText = "Thứ Ba, 20 tháng 10",
+            dateText = DateTextFormatter.formatToday(),
             hasUnreadNotifications = true,
             categories = listOf(TaskCategory.HOC_TAP, TaskCategory.CUOC_SONG),
             tasks = fakeTasks.toList()

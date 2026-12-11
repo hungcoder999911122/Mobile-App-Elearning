@@ -32,6 +32,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -43,6 +44,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.example.bai02.R
+import com.example.bai02.ui.components.localizedCategoryName
+import com.example.bai02.ui.components.localizedDateOption
+import com.example.bai02.ui.components.localizedPriorityOption
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -68,16 +74,6 @@ import com.example.bai02.data.model.CreateTaskUiState
 import com.example.bai02.data.model.TaskCategory
 import com.example.bai02.data.model.TaskDateOption
 import com.example.bai02.data.model.TaskPriority
-
-private val PrimaryBlue = Color(0xFF2F69FE)
-private val SelectedBlueBg = Color(0xFFEDF2FE)
-private val ScreenBg = Color(0xFFF6F7FA)
-private val CardBorderColor = Color(0xFFEAEEF4)
-private val DividerColor = Color(0xFFF0F2F6)
-private val TextDark = Color(0xFF1A1D26)
-private val TextMuted = Color(0xFF6E7787)
-private val PlaceholderGray = Color(0xFFB0B7C3)
-private val ToggleGreen = Color(0xFF34C759)
 
 /**
  * Stateful Composable kết nối [CreateTaskViewModel] với giao diện tạo công việc mới.
@@ -166,20 +162,27 @@ fun CreateTaskScreenContent(
                         showTimePicker = false
                     }
                 ) {
-                    Text("Xong", color = PrimaryBlue, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = stringResource(R.string.common_done),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showTimePicker = false }) {
-                    Text("Hủy", color = TextMuted)
+                    Text(
+                        text = stringResource(R.string.common_cancel),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             },
             title = {
                 Text(
-                    text = "Chọn giờ",
+                    text = stringResource(R.string.create_pick_time),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextDark
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             },
             text = {
@@ -189,20 +192,18 @@ fun CreateTaskScreenContent(
     }
 
     Scaffold(
-        containerColor = ScreenBg,
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             CreateTaskTopBar(
-                canSubmit = uiState.canSubmit,
-                onCancelClick = onCancelClick,
-                onSaveClick = onSubmitClick
+                onCancelClick = onCancelClick
             )
         },
         bottomBar = {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(ScreenBg)
+                    .background(MaterialTheme.colorScheme.background)
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 14.dp)
             ) {
@@ -214,28 +215,28 @@ fun CreateTaskScreenContent(
                         .height(52.dp),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PrimaryBlue,
-                        contentColor = Color.White,
-                        disabledContainerColor = Color(0xFFE5E9F0),
-                        disabledContentColor = Color(0xFF9AA3B2)
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     ),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                 ) {
                     if (uiState.isSubmitting) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             strokeWidth = 2.dp
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Đang lưu...",
+                            text = stringResource(R.string.create_saving),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     } else {
                         Text(
-                            text = "Lưu công việc",
+                            text = stringResource(R.string.create_save_task),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -263,14 +264,14 @@ fun CreateTaskScreenContent(
 
             // 2. Chọn Nhóm (Học tập / Cuộc sống)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionLabel(text = "Nhóm")
+                SectionLabel(text = stringResource(R.string.create_section_group))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     TaskCategory.getDefaultCategories().forEach { category ->
                         SelectableOptionButton(
-                            label = category.name,
+                            label = localizedCategoryName(category),
                             isSelected = uiState.selectedCategory.id == category.id,
                             onClick = { onCategorySelected(category) },
                             modifier = Modifier.weight(1f)
@@ -281,14 +282,14 @@ fun CreateTaskScreenContent(
 
             // 3. Chọn Ngày (Hôm nay / Ngày mai / Tuần này)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionLabel(text = "Ngày")
+                SectionLabel(text = stringResource(R.string.create_section_date))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     TaskDateOption.entries.forEach { dateOption ->
                         SelectableOptionButton(
-                            label = dateOption.label,
+                            label = localizedDateOption(dateOption),
                             isSelected = uiState.selectedDate == dateOption,
                             onClick = { onDateSelected(dateOption) },
                             modifier = Modifier.weight(1f)
@@ -307,7 +308,7 @@ fun CreateTaskScreenContent(
 
             // 5. Chọn Mức ưu tiên (Thấp / Vừa / Cao)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionLabel(text = "Mức ưu tiên")
+                SectionLabel(text = stringResource(R.string.create_section_priority))
                 PrioritySegmentedControl(
                     selectedPriority = uiState.selectedPriority,
                     onPrioritySelected = onPrioritySelected
@@ -319,45 +320,33 @@ fun CreateTaskScreenContent(
 
 @Composable
 private fun CreateTaskTopBar(
-    canSubmit: Boolean,
-    onCancelClick: () -> Unit,
-    onSaveClick: () -> Unit
+    onCancelClick: () -> Unit
 ) {
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 8.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .padding(horizontal = 8.dp, vertical = 10.dp)
     ) {
-        TextButton(onClick = onCancelClick) {
+        TextButton(
+            onClick = onCancelClick,
+            modifier = Modifier.align(Alignment.CenterStart)
+        ) {
             Text(
-                text = "Hủy",
+                text = stringResource(R.string.common_cancel),
                 fontSize = 15.sp,
-                color = PrimaryBlue,
+                color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Medium
             )
         }
 
         Text(
-            text = "Việc mới",
+            text = stringResource(R.string.create_new_task),
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
-            color = TextDark
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.align(Alignment.Center)
         )
-
-        TextButton(
-            onClick = onSaveClick,
-            enabled = canSubmit
-        ) {
-            Text(
-                text = "Lưu",
-                fontSize = 15.sp,
-                color = if (canSubmit) PrimaryBlue else PlaceholderGray,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
     }
 }
 
@@ -372,25 +361,25 @@ private fun TaskInputCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, CardBorderColor)
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Trường Tên công việc
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                 Text(
-                    text = "Tên công việc",
+                    text = stringResource(R.string.create_task_name),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = TextMuted
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Box(modifier = Modifier.fillMaxWidth()) {
                     if (title.isEmpty()) {
                         Text(
-                            text = "Ví dụ: Ôn chương 4 – Giải thuật",
+                            text = stringResource(R.string.create_task_name_hint),
                             fontSize = 15.sp,
-                            color = PlaceholderGray
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                         )
                     }
                     BasicTextField(
@@ -399,11 +388,11 @@ private fun TaskInputCard(
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = TextStyle(
                             fontSize = 15.sp,
-                            color = TextDark,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Medium
                         ),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                        cursorBrush = SolidColor(PrimaryBlue),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         maxLines = 2
                     )
                 }
@@ -412,20 +401,20 @@ private fun TaskInputCard(
                     Text(
                         text = titleError,
                         fontSize = 12.sp,
-                        color = Color(0xFFE53935)
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
             }
 
-            HorizontalDivider(color = DividerColor, thickness = 1.dp)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
 
             // Trường Ghi chú (không bắt buộc)
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                 Text(
-                    text = "Ghi chú",
+                    text = stringResource(R.string.create_note),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = TextMuted
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Box(
@@ -435,9 +424,9 @@ private fun TaskInputCard(
                 ) {
                     if (note.isEmpty()) {
                         Text(
-                            text = "Thêm ghi chú (không bắt buộc)",
+                            text = stringResource(R.string.create_note_hint),
                             fontSize = 14.sp,
-                            color = PlaceholderGray
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                         )
                     }
                     BasicTextField(
@@ -446,9 +435,9 @@ private fun TaskInputCard(
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = TextStyle(
                             fontSize = 14.sp,
-                            color = TextDark
+                            color = MaterialTheme.colorScheme.onSurface
                         ),
-                        cursorBrush = SolidColor(PrimaryBlue),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         maxLines = 4
                     )
                 }
@@ -463,7 +452,7 @@ private fun SectionLabel(text: String) {
         text = text,
         fontSize = 13.sp,
         fontWeight = FontWeight.Medium,
-        color = Color(0xFF4A5568)
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 
@@ -481,10 +470,10 @@ private fun SelectableOptionButton(
             .semantics { selected = isSelected }
             .clickable(role = Role.RadioButton, onClick = onClick),
         shape = RoundedCornerShape(14.dp),
-        color = if (isSelected) SelectedBlueBg else Color.White,
+        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = if (isSelected) 1.5.dp else 1.dp,
-            color = if (isSelected) PrimaryBlue else CardBorderColor
+            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -492,7 +481,7 @@ private fun SelectableOptionButton(
                 text = label,
                 fontSize = 14.sp,
                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                color = if (isSelected) PrimaryBlue else TextDark
+                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -508,8 +497,8 @@ private fun TimeAndRemindCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, CardBorderColor)
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Hàng chọn Giờ
@@ -527,21 +516,21 @@ private fun TimeAndRemindCard(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Schedule,
-                        contentDescription = "Giờ thực hiện",
-                        tint = TextMuted,
+                        contentDescription = stringResource(R.string.create_section_time),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = "Giờ",
+                        text = stringResource(R.string.create_section_time),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
-                        color = TextDark
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFFF1F4F9)
+                    color = MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -552,19 +541,19 @@ private fun TimeAndRemindCard(
                             text = selectedTime,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = TextDark
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Icon(
                             imageVector = Icons.Outlined.Schedule,
                             contentDescription = null,
-                            tint = TextMuted,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(16.dp)
                         )
                     }
                 }
             }
 
-            HorizontalDivider(color = DividerColor, thickness = 1.dp)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
 
             // Hàng bật/tắt Nhắc tôi (Trước 15 phút)
             Row(
@@ -580,21 +569,21 @@ private fun TimeAndRemindCard(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Notifications,
-                        contentDescription = "Nhắc tôi",
-                        tint = TextMuted,
+                        contentDescription = stringResource(R.string.create_remind_me),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
                     Column {
                         Text(
-                            text = "Nhắc tôi",
+                            text = stringResource(R.string.create_remind_me),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
-                            color = TextDark
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Trước 15 phút",
+                            text = stringResource(R.string.create_remind_before_15m),
                             fontSize = 12.sp,
-                            color = Color(0xFF8A94A6)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -603,10 +592,10 @@ private fun TimeAndRemindCard(
                     checked = isRemindEnabled,
                     onCheckedChange = onRemindToggle,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = ToggleGreen,
-                        uncheckedThumbColor = Color.White,
-                        uncheckedTrackColor = Color(0xFFD9DEE7),
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary,
+                        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
                         uncheckedBorderColor = Color.Transparent
                     )
                 )
@@ -623,7 +612,7 @@ private fun PrioritySegmentedControl(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFFEDF0F5)
+        color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Row(
             modifier = Modifier
@@ -641,15 +630,15 @@ private fun PrioritySegmentedControl(
                         .semantics { selected = isSelected }
                         .clickable(role = Role.RadioButton) { onPrioritySelected(priority) },
                     shape = RoundedCornerShape(10.dp),
-                    color = if (isSelected) Color.White else Color.Transparent,
+                    color = if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent,
                     shadowElevation = if (isSelected) 1.dp else 0.dp
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = priority.label,
+                            text = localizedPriorityOption(priority),
                             fontSize = 14.sp,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (isSelected) TextDark else TextMuted,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
                     }
