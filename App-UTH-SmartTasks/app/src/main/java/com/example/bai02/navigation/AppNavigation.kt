@@ -18,6 +18,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.example.bai02.R
 import com.example.bai02.data.local.SessionStorage
 import com.example.bai02.data.local.SettingsStorage
 import com.example.bai02.data.local.UserProfileStorage
@@ -124,21 +125,32 @@ fun AppNavigation(
     authRepository: AuthRepository = appContainer.authRepository,
     onSyncNotificationSchedules: suspend () -> Unit = appContainer::syncNotificationSchedules
 ) {
+    val context = LocalContext.current
+    val ownerIdProvider: () -> String = {
+        authRepository.currentUser?.takeIf { !it.isAnonymous }?.uid.orEmpty()
+    }
+    val achievementTextProvider: (Int) -> Pair<String, String> = { count ->
+        context.getString(R.string.notifications_achievement_title) to
+            context.getString(R.string.notifications_achievement_message, count)
+    }
     val homeViewModel: HomeViewModel = viewModel(
         factory = HomeViewModel.Factory(
             repository = taskRepository,
             profileStorage = profileStorage,
             notificationScheduler = notificationScheduler,
-            settingsStorage = settingsManager
+            settingsStorage = settingsManager,
+            notificationRepository = notificationRepository,
+            ownerIdProvider = ownerIdProvider,
+            achievementTextProvider = achievementTextProvider
         )
     )
     val notificationViewModel: NotificationViewModel = viewModel(
         factory = NotificationViewModel.Factory(
-            notificationRepository = notificationRepository
+            notificationRepository = notificationRepository,
+            ownerIdProvider = ownerIdProvider
         )
     )
     val navigator = navViewModel.navigator
-    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
     // Xử lý nút Back vật lý của hệ điều hành Android
@@ -213,6 +225,7 @@ fun AppNavigation(
                             sessionManager.setDemoSignedIn(false)
                             profileStorage.syncFromAuthProfile(profile)
                             appContainer.refreshTaskSession()
+                            notificationViewModel.refreshSession()
                             homeViewModel.fetchTasks(forceRefresh = true)
                             navigator.navigateAndClear(AppScreen.Home)
                         }
@@ -224,6 +237,7 @@ fun AppNavigation(
                             sessionManager.setGuestSessionActive(true)
                             profileStorage.resetToGuest()
                             appContainer.clearGuestSession()
+                            notificationViewModel.refreshSession()
                             homeViewModel.fetchTasks()
                             navigator.navigateAndClear(AppScreen.Home)
                         }
@@ -259,7 +273,8 @@ fun AppNavigation(
                     factory = CreateTaskViewModel.Factory(
                         repository = taskRepository,
                         notificationScheduler = notificationScheduler,
-                        settingsStorage = settingsManager
+                        settingsStorage = settingsManager,
+                        ownerIdProvider = ownerIdProvider
                     )
                 )
                 CreateTaskScreen(
@@ -290,6 +305,7 @@ fun AppNavigation(
                             sessionManager.setGuestSessionActive(false)
                             profileStorage.resetToGuest()
                             appContainer.clearGuestSession()
+                            notificationViewModel.refreshSession()
                             NetworkTaskRepository.clearCache()
                             navigator.navigateAndClear(AppScreen.Login)
                         }
@@ -305,7 +321,10 @@ fun AppNavigation(
                         repository = taskRepository,
                         profileStorage = profileStorage,
                         notificationScheduler = notificationScheduler,
-                        settingsStorage = settingsManager
+                        settingsStorage = settingsManager,
+                        notificationRepository = notificationRepository,
+                        ownerIdProvider = ownerIdProvider,
+                        achievementTextProvider = achievementTextProvider
                     )
                 )
                 DetailScreen(

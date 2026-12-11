@@ -35,6 +35,7 @@ fun TaskEntity.toDomain(category: TaskCategory? = null): Task {
         note = description,
         priorityText = priority,
         remindText = remindText,
+        reminderOffsetMinutes = reminderOffsetMinutes,
         subtasks = subtasks
     )
 }
@@ -58,6 +59,7 @@ fun Task.toEntity(
     isUrgent = isUrgent,
     isCompleted = isCompleted,
     remindText = remindText,
+    reminderOffsetMinutes = reminderOffsetMinutes,
     reminderTimeMillis = reminderTimeMillis,
     subtasks = subtasks,
     isSynced = isSynced,
@@ -95,11 +97,15 @@ fun NotificationEntity.toDomain(): NotificationItem {
         title = title,
         message = message,
         timeText = timeText,
-        isUnread = isUnread
+        isUnread = isUnread,
+        relatedTaskId = relatedTaskId,
+        createdAt = createdAt,
+        ownerId = ownerId,
+        eventKey = eventKey
     )
 }
 
-fun NotificationItem.toEntity(createdAt: Long = System.currentTimeMillis()): NotificationEntity =
+fun NotificationItem.toEntity(createdAt: Long = this.createdAt): NotificationEntity =
     NotificationEntity(
         id = id,
         title = title,
@@ -107,7 +113,10 @@ fun NotificationItem.toEntity(createdAt: Long = System.currentTimeMillis()): Not
         type = type.name,
         timeText = timeText,
         createdAt = createdAt,
-        isUnread = isUnread
+        isUnread = isUnread,
+        relatedTaskId = relatedTaskId,
+        ownerId = ownerId,
+        eventKey = eventKey
     )
 
 private fun resolveCategoryIcon(iconKey: String): ImageVector = when (iconKey.lowercase()) {

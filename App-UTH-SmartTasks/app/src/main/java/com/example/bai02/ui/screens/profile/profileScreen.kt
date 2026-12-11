@@ -110,10 +110,6 @@ fun ProfileScreenContent(
     onDismissEditDialog: () -> Unit = {},
     onSaveProfile: (fullName: String, greetingName: String, email: String) -> Unit = { _, _, _ -> }
 ) {
-    val context = LocalContext.current
-    val isDebuggable = (context.applicationInfo.flags and
-        android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
-
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -177,29 +173,6 @@ fun ProfileScreenContent(
             // 5. Nút Đăng xuất
             item {
                 LogoutButton(onLogoutClick = onLogoutClick)
-            }
-
-            item { Spacer(modifier = Modifier.height(12.dp)) }
-            // 👉 Nút thử nghiệm Crashlytics chỉ hiển thị ở bản Debug
-            if (isDebuggable) {
-                item {
-                    Button(
-                        onClick = {
-                            // Cố tình ném ra ngoại lệ RuntimeException để gây crash app
-                            throw RuntimeException("Test Crashlytics thành công từ UTH Todo!")
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    ) {
-                        Text(
-                            text = "⚠️ ${stringResource(R.string.profile_crashlytics_test)}",
-                            fontSize = 13.sp
-                        )
-                    }
-                }
             }
 
             item { Spacer(modifier = Modifier.height(32.dp)) }

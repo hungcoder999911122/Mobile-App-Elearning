@@ -77,6 +77,14 @@ object DeadlineCalculator {
         deadlineMillis?.minus(REMINDER_OFFSET_MILLIS)
 
     /**
+     * Thời điểm nhắc trước hạn chót theo [offsetMinutes] (-1 là tắt nhắc nhở).
+     */
+    fun calculateReminderTimeMillis(deadlineMillis: Long?, offsetMinutes: Int): Long? {
+        if (offsetMinutes < 0 || deadlineMillis == null) return null
+        return deadlineMillis - (offsetMinutes.toLong() * 60_000L)
+    }
+
+    /**
      * Tính độ trễ (ms) từ [nowMillis] đến 21:00 gần nhất.
      */
     fun calculateNextDailySummaryDelayMillis(nowMillis: Long = System.currentTimeMillis()): Long {

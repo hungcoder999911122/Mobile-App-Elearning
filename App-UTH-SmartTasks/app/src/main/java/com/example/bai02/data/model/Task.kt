@@ -28,6 +28,7 @@ data class Task(
     val note: String? = null,
     val priorityText: String = "Ưu tiên vừa",
     val remindText: String = "Trước 15 phút",
+    val reminderOffsetMinutes: Int = 15,
     val subtasks: List<Subtask> = emptyList()
 ) {
     /**

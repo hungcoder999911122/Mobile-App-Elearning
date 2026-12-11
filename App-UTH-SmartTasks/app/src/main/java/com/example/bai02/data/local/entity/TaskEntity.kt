@@ -28,6 +28,7 @@ data class TaskEntity(
     val isUrgent: Boolean = false,
     val isCompleted: Boolean = false,
     val remindText: String = "Trước 15 phút",
+    val reminderOffsetMinutes: Int = 15,
     val reminderTimeMillis: Long? = null,
     val subtasks: List<Subtask> = emptyList(),
     val isSynced: Boolean = false,

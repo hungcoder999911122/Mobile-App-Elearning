@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bai02.data.model.CreateTaskUiState
+import com.example.bai02.data.model.ReminderOption
 import com.example.bai02.data.model.TaskCategory
 import com.example.bai02.data.model.TaskDateOption
 import com.example.bai02.data.model.TaskPriority
@@ -115,6 +118,7 @@ fun CreateTaskScreen(
         onDateSelected = viewModel::onDateSelected,
         onTimeSelected = viewModel::onTimeSelected,
         onRemindToggle = viewModel::onRemindToggle,
+        onReminderOffsetSelected = viewModel::onReminderOffsetSelected,
         onPrioritySelected = viewModel::onPrioritySelected,
         onSubmitClick = viewModel::submitTask
     )
@@ -135,6 +139,7 @@ fun CreateTaskScreenContent(
     onDateSelected: (TaskDateOption) -> Unit,
     onTimeSelected: (Int, Int) -> Unit,
     onRemindToggle: (Boolean) -> Unit,
+    onReminderOffsetSelected: (Int) -> Unit = {},
     onPrioritySelected: (TaskPriority) -> Unit,
     onSubmitClick: () -> Unit
 ) {
@@ -302,8 +307,10 @@ fun CreateTaskScreenContent(
             TimeAndRemindCard(
                 selectedTime = uiState.selectedTime,
                 isRemindEnabled = uiState.isRemindEnabled,
+                reminderOffsetMinutes = uiState.reminderOffsetMinutes,
                 onTimeClick = { showTimePicker = true },
-                onRemindToggle = onRemindToggle
+                onRemindToggle = onRemindToggle,
+                onReminderOffsetSelected = onReminderOffsetSelected
             )
 
             // 5. Chọn Mức ưu tiên (Thấp / Vừa / Cao)
@@ -487,12 +494,15 @@ private fun SelectableOptionButton(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TimeAndRemindCard(
     selectedTime: String,
     isRemindEnabled: Boolean,
+    reminderOffsetMinutes: Int,
     onTimeClick: () -> Unit,
-    onRemindToggle: (Boolean) -> Unit
+    onRemindToggle: (Boolean) -> Unit,
+    onReminderOffsetSelected: (Int) -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -581,7 +591,11 @@ private fun TimeAndRemindCard(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = stringResource(R.string.create_remind_before_15m),
+                            text = if (isRemindEnabled) {
+                                reminderOffsetLabel(reminderOffsetMinutes)
+                            } else {
+                                stringResource(R.string.create_remind_none)
+                            },
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -600,8 +614,64 @@ private fun TimeAndRemindCard(
                     )
                 )
             }
+
+            if (isRemindEnabled) {
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ReminderOption.entries
+                        .filter { it != ReminderOption.NONE }
+                        .forEach { option ->
+                            val selected = reminderOffsetMinutes == option.offsetMinutes
+                            Surface(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { onReminderOffsetSelected(option.offsetMinutes) },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                },
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        Color.Transparent
+                                    }
+                                )
+                            ) {
+                                Text(
+                                    text = reminderOffsetLabel(option.offsetMinutes),
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun reminderOffsetLabel(offsetMinutes: Int): String = when (offsetMinutes) {
+    0 -> stringResource(R.string.create_remind_at_time)
+    30 -> stringResource(R.string.create_remind_before_30m)
+    60 -> stringResource(R.string.create_remind_before_1h)
+    1440 -> stringResource(R.string.create_remind_before_1d)
+    else -> stringResource(R.string.create_remind_before_15m)
 }
 
 @Composable

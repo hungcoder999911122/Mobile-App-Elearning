@@ -24,7 +24,7 @@ import com.example.bai02.data.local.entity.TaskEntity
         CategoryEntity::class,
         NotificationEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(RoomConverters::class)
@@ -81,6 +81,38 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                addColumnIfMissing(db, "tasks", "reminderOffsetMinutes", "INTEGER NOT NULL DEFAULT 15")
+                addColumnIfMissing(db, "notifications", "relatedTaskId", "TEXT")
+                addColumnIfMissing(db, "notifications", "ownerId", "TEXT NOT NULL DEFAULT ''")
+                addColumnIfMissing(db, "notifications", "eventKey", "TEXT")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_notifications_ownerId` ON `notifications` (`ownerId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_notifications_eventKey` ON `notifications` (`eventKey`)")
+            }
+
+            private fun addColumnIfMissing(
+                db: SupportSQLiteDatabase,
+                tableName: String,
+                columnName: String,
+                definition: String
+            ) {
+                var exists = false
+                db.query("PRAGMA table_info(`$tableName`)").use { cursor ->
+                    val nameIdx = cursor.getColumnIndex("name")
+                    while (cursor.moveToNext()) {
+                        if (nameIdx >= 0 && cursor.getString(nameIdx) == columnName) {
+                            exists = true
+                            break
+                        }
+                    }
+                }
+                if (!exists) {
+                    db.execSQL("ALTER TABLE `$tableName` ADD COLUMN `$columnName` $definition")
+                }
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -91,7 +123,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { INSTANCE = it }
             }

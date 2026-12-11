@@ -1,8 +1,5 @@
 package com.example.bai02
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.compose.setContent
@@ -16,8 +13,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import com.example.bai02.data.local.AppSettings
 import com.example.bai02.data.local.LocaleHelper
 import com.example.bai02.navigation.AppNavigation
@@ -45,20 +40,8 @@ class MainActivity : AppCompatActivity() {
             param("screen_source", "main_activity_created")
         }
 
-        // 4. XIN QUYỀN GỬI THÔNG BÁO TỪ NGƯỜI DÙNG (FCM)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val hasPermission = ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!hasPermission) {
-                ActivityCompat.requestPermissions(
-                    this,
-                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                    101
-                )
-            }
-        }
+        // 4. Quyền Notification được yêu cầu Just-in-time trong Notification Center hoặc Settings
+        // (không tự động bật popup hệ thống ngay lần đầu mở app).
 
         // 5. LẤY MÃ "FCM TOKEN" ĐỂ PHỤC VỤ VIỆC TEST GỬI THÔNG BÁO
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->

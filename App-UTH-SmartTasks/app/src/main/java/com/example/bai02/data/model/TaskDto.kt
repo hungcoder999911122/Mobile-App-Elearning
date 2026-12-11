@@ -76,6 +76,9 @@ data class CreateTaskRequest(
     @SerializedName("remind")
     val remind: Boolean,
 
+    @SerializedName("reminderOffsetMinutes")
+    val reminderOffsetMinutes: Int = if (remind) 15 else -1,
+
     @SerializedName("done")
     val done: Boolean = false
 )
@@ -128,7 +131,8 @@ fun CreateTaskRequest.toDomainTask(id: String): Task {
         isCompleted = this.done,
         note = this.des,
         priorityText = priorityDisplay,
-        remindText = if (this.remind) "Trước 15 phút" else "Không nhắc"
+        remindText = if (this.remind) "Trước 15 phút" else "Không nhắc",
+        reminderOffsetMinutes = if (this.remind) this.reminderOffsetMinutes.coerceAtLeast(0) else -1
     )
 }
 

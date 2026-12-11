@@ -98,6 +98,44 @@ class SettingsViewModel(
         }
     }
 
+    fun onUpcomingChanged(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStorage.updateUpcomingEnabled(enabled)
+            onSyncNotificationSchedules()
+        }
+    }
+
+    fun onOverdueChanged(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStorage.updateOverdueEnabled(enabled)
+            onSyncNotificationSchedules()
+        }
+    }
+
+    fun onAchievementChanged(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStorage.updateAchievementEnabled(enabled)
+        }
+    }
+
+    fun onDefaultReminderEnabledChanged(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStorage.updateDefaultReminderEnabled(enabled)
+        }
+    }
+
+    fun onDefaultReminderOffsetChanged(minutes: Int) {
+        viewModelScope.launch {
+            settingsStorage.updateDefaultReminderOffsetMinutes(minutes)
+        }
+    }
+
+    fun onNotificationPermissionAsked() {
+        viewModelScope.launch {
+            settingsStorage.markNotificationPermissionAsked()
+        }
+    }
+
     class Factory(
         private val settingsStorage: SettingsStorage,
         private val userInitials: String = "K",

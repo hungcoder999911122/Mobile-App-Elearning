@@ -85,6 +85,7 @@ fun HomeScreen(
         settingsStorage = settingsStorage,
         onSyncNotificationSchedules = onSyncNotificationSchedules,
         hasUnreadNotifications = notificationUiState.hasUnread,
+        unreadNotificationCount = notificationUiState.notifications.count { it.isUnread },
         modifier = modifier,
         onToggleTask = { taskId ->
             viewModel.onToggleTask(taskId)
@@ -119,6 +120,7 @@ fun HomeScreenContent(
     settingsStorage: SettingsStorage? = null,
     onSyncNotificationSchedules: suspend () -> Unit = {},
     hasUnreadNotifications: Boolean = uiState.hasUnreadNotifications,
+    unreadNotificationCount: Int = 0,
     onToggleTask: (String) -> Unit,
     onSelectTab: (HomeTab) -> Unit,
     onSearchQueryChange: (String) -> Unit = {},
@@ -151,6 +153,8 @@ fun HomeScreenContent(
     }
 
     val homeTitle = stringResource(R.string.nav_home)
+    val notificationsTitle = stringResource(R.string.notifications_title)
+    val context = androidx.compose.ui.platform.LocalContext.current
     Box(modifier = modifier.fillMaxSize()) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
@@ -159,7 +163,8 @@ fun HomeScreenContent(
                 CustomBottomBar(
                     selectedTab = uiState.selectedTab,
                     onTabSelected = onSelectTab,
-                    onAddClick = onAddNewTaskClick
+                    onAddClick = onAddNewTaskClick,
+                    unreadNotificationCount = unreadNotificationCount
                 )
             }
         ) { paddingValues ->
@@ -181,8 +186,21 @@ fun HomeScreenContent(
                     NotificationContent(
                         modifier = Modifier.padding(paddingValues),
                         viewModel = notificationViewModel ?: viewModel(),
+                        settingsStorage = settingsStorage,
+                        onSyncNotificationSchedules = onSyncNotificationSchedules,
                         onAddNewTaskClick = onAddNewTaskClick,
-                        onNavigateToSettings = { onSelectTab(HomeTab.SETTINGS) }
+                        onNavigateToSettings = { onSelectTab(HomeTab.SETTINGS) },
+                        onNotificationTaskClick = { taskId ->
+                            if (uiState.tasks.any { it.id == taskId }) {
+                                onTaskClick(taskId, notificationsTitle)
+                            } else {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    context.getString(R.string.notifications_task_unavailable),
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
                     )
                 }
                 HomeTab.SETTINGS -> {

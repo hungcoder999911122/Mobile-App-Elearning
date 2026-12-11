@@ -21,7 +21,8 @@ import kotlinx.coroutines.launch
 class NotificationViewModel(
     initialNotifications: List<NotificationItem> = NotificationItem.getSampleNotifications(),
     private val autoClearDelayMillis: Long = DEFAULT_AUTO_CLEAR_DELAY_MS,
-    private val notificationRepository: NotificationRepository? = null
+    private val notificationRepository: NotificationRepository? = null,
+    private val ownerIdProvider: () -> String = { "" }
 ) : ViewModel() {
 
     constructor() : this(
@@ -38,15 +39,24 @@ class NotificationViewModel(
     val uiState: StateFlow<NotificationUiState> = _uiState.asStateFlow()
 
     private var autoClearJob: Job? = null
+    private var observeJob: Job? = null
 
     init {
         observeRoomNotifications()
     }
 
+    private fun resolvedOwnerId(): String = ownerIdProvider().trim().ifEmpty { "guest" }
+
+    fun refreshSession() {
+        observeRoomNotifications()
+    }
+
     private fun observeRoomNotifications() {
         val repo = notificationRepository ?: return
-        viewModelScope.launch {
-            repo.notificationsFlow.collect { list ->
+        observeJob?.cancel()
+        val ownerId = resolvedOwnerId()
+        observeJob = viewModelScope.launch {
+            repo.observeNotifications(ownerId).collect { list ->
                 _uiState.update { it.copy(notifications = list) }
             }
         }
@@ -68,7 +78,7 @@ class NotificationViewModel(
     fun markAllAsRead() {
         if (notificationRepository != null) {
             viewModelScope.launch {
-                notificationRepository.markAllAsRead()
+                notificationRepository.markAllAsRead(resolvedOwnerId())
             }
         } else {
             _uiState.update { it.markAllAsRead() }
@@ -86,7 +96,8 @@ class NotificationViewModel(
     }
 
     class Factory(
-        private val notificationRepository: NotificationRepository
+        private val notificationRepository: NotificationRepository,
+        private val ownerIdProvider: () -> String = { "" }
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -94,7 +105,8 @@ class NotificationViewModel(
                 return NotificationViewModel(
                     initialNotifications = emptyList(),
                     autoClearDelayMillis = DEFAULT_AUTO_CLEAR_DELAY_MS,
-                    notificationRepository = notificationRepository
+                    notificationRepository = notificationRepository,
+                    ownerIdProvider = ownerIdProvider
                 ) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")

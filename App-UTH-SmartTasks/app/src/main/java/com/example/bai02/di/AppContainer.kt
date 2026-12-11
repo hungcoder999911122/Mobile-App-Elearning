@@ -23,6 +23,7 @@ import com.example.bai02.worker.NotificationScheduler
 import com.example.bai02.worker.TaskSyncWorker
 import com.example.bai02.worker.WorkManagerNotificationScheduler
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * Container quản lý các phụ thuộc (Dependency Injection) dùng chung toàn ứng dụng.
@@ -108,6 +109,10 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
     override fun clearGuestSession() {
         sessionAwareTaskRepository.clearGuestSession()
+        notificationScheduler.cancelAllGuestReminders()
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching { notificationRepository.clearOwnerNotifications("guest") }
+        }
     }
 
     override suspend fun syncNotificationSchedules() {

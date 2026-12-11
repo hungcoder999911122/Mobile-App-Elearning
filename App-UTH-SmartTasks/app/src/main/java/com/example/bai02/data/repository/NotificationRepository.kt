@@ -14,9 +14,15 @@ interface NotificationRepository {
     val notificationsFlow: Flow<List<NotificationItem>>
     val unreadCountFlow: Flow<Int>
 
+    fun observeNotifications(ownerId: String): Flow<List<NotificationItem>> = notificationsFlow
+    fun observeUnreadCount(ownerId: String): Flow<Int> = unreadCountFlow
+
     suspend fun addNotification(item: NotificationItem)
+    suspend fun upsertByEventKey(item: NotificationItem) { addNotification(item) }
     suspend fun markAsRead(notificationId: String)
     suspend fun markAllAsRead()
+    suspend fun markAllAsRead(ownerId: String) { markAllAsRead() }
+    suspend fun clearOwnerNotifications(ownerId: String) {}
 }
 
 /**
@@ -33,8 +39,39 @@ class RoomNotificationRepository(
 
     override val unreadCountFlow: Flow<Int> = notificationDao.observeUnreadCount()
 
+    override fun observeNotifications(ownerId: String): Flow<List<NotificationItem>> =
+        notificationDao.observeNotificationsByOwner(ownerId).map { entities ->
+            entities.map { it.toDomain() }
+        }
+
+    override fun observeUnreadCount(ownerId: String): Flow<Int> =
+        notificationDao.observeUnreadCountByOwner(ownerId)
+
     override suspend fun addNotification(item: NotificationItem) {
         notificationDao.upsertNotification(item.toEntity())
+    }
+
+    override suspend fun upsertByEventKey(item: NotificationItem) {
+        val key = item.eventKey
+        if (key.isNullOrBlank()) {
+            addNotification(item)
+            return
+        }
+        val existing = notificationDao.findByEventKey(key)
+        if (existing == null) {
+            notificationDao.upsertNotification(item.toEntity())
+        } else {
+            notificationDao.upsertNotification(
+                existing.copy(
+                    title = item.title,
+                    message = item.message,
+                    timeText = item.timeText,
+                    createdAt = item.createdAt,
+                    isUnread = item.isUnread,
+                    relatedTaskId = item.relatedTaskId ?: existing.relatedTaskId
+                )
+            )
+        }
     }
 
     override suspend fun markAsRead(notificationId: String) {
@@ -43,6 +80,14 @@ class RoomNotificationRepository(
 
     override suspend fun markAllAsRead() {
         notificationDao.markAllAsRead()
+    }
+
+    override suspend fun markAllAsRead(ownerId: String) {
+        notificationDao.markAllAsReadByOwner(ownerId)
+    }
+
+    override suspend fun clearOwnerNotifications(ownerId: String) {
+        notificationDao.deleteByOwner(ownerId)
     }
 }
 

@@ -1,5 +1,10 @@
 package com.example.bai02.ui.screens.settings
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,8 +36,18 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.bai02.worker.NotificationPermissionState
+import com.example.bai02.worker.TaskNotificationHelper
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +86,20 @@ fun SettingsScreen(
     onNavigateToProfile: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val activity = LocalActivity.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var permissionCheckVersion by remember { mutableIntStateOf(0) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                permissionCheckVersion++
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val resolvedStorage = settingsStorage ?: SettingsManager(context.applicationContext)
     val settingsViewModel: SettingsViewModel = viewModel(
         factory = SettingsViewModel.Factory(
@@ -82,19 +111,65 @@ fun SettingsScreen(
     )
     val uiState by settingsViewModel.uiState.collectAsState()
 
+    val permissionState = remember(
+        permissionCheckVersion,
+        uiState.settings.notificationPermissionAsked
+    ) {
+        val shouldShowRationale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && activity != null) {
+            ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            false
+        }
+        TaskNotificationHelper.resolvePermissionState(
+            context = context,
+            wasAskedBefore = uiState.settings.notificationPermissionAsked,
+            shouldShowRationale = shouldShowRationale
+        )
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        settingsViewModel.onNotificationPermissionAsked()
+        permissionCheckVersion++
+        if (granted) {
+            settingsViewModel.onUpcomingChanged(uiState.settings.notifyUpcoming)
+        }
+    }
+
     LaunchedEffect(userInitials) {
         settingsViewModel.updateUserInitials(userInitials)
     }
 
     SettingsScreenContent(
         uiState = uiState,
+        permissionState = permissionState,
         modifier = modifier,
         onAvatarClick = onNavigateToProfile,
         onThemeModeSelected = settingsViewModel::onThemeModeSelected,
         onAccentColorSelected = settingsViewModel::onAccentColorSelected,
-        onReminder15mChanged = settingsViewModel::onReminder15mChanged,
+        onPermissionActionClick = {
+            when (permissionState) {
+                NotificationPermissionState.NOT_GRANTED -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        TaskNotificationHelper.openAppNotificationSettings(context)
+                    }
+                }
+                NotificationPermissionState.GRANTED,
+                NotificationPermissionState.BLOCKED -> {
+                    TaskNotificationHelper.openAppNotificationSettings(context)
+                }
+            }
+        },
+        onUpcomingChanged = settingsViewModel::onUpcomingChanged,
+        onOverdueChanged = settingsViewModel::onOverdueChanged,
+        onAchievementChanged = settingsViewModel::onAchievementChanged,
         onNotificationSoundChanged = settingsViewModel::onNotificationSoundChanged,
         onDailySummaryChanged = settingsViewModel::onDailySummaryChanged,
+        onDefaultReminderEnabledChanged = settingsViewModel::onDefaultReminderEnabledChanged,
+        onDefaultReminderOffsetChanged = settingsViewModel::onDefaultReminderOffsetChanged,
         onLanguageRowClick = { settingsViewModel.onLanguageSheetToggle(true) },
         onLanguageDismiss = { settingsViewModel.onLanguageSheetToggle(false) },
         onLanguageSelected = settingsViewModel::onLanguageSelected
@@ -109,12 +184,18 @@ fun SettingsScreen(
 fun SettingsScreenContent(
     uiState: SettingsUiState,
     modifier: Modifier = Modifier,
+    permissionState: NotificationPermissionState = NotificationPermissionState.GRANTED,
     onAvatarClick: () -> Unit = {},
     onThemeModeSelected: (ThemeMode) -> Unit = {},
     onAccentColorSelected: (String) -> Unit = {},
-    onReminder15mChanged: (Boolean) -> Unit = {},
+    onPermissionActionClick: () -> Unit = {},
+    onUpcomingChanged: (Boolean) -> Unit = {},
+    onOverdueChanged: (Boolean) -> Unit = {},
+    onAchievementChanged: (Boolean) -> Unit = {},
     onNotificationSoundChanged: (Boolean) -> Unit = {},
     onDailySummaryChanged: (Boolean) -> Unit = {},
+    onDefaultReminderEnabledChanged: (Boolean) -> Unit = {},
+    onDefaultReminderOffsetChanged: (Int) -> Unit = {},
     onLanguageRowClick: () -> Unit = {},
     onLanguageDismiss: () -> Unit = {},
     onLanguageSelected: (String) -> Unit = {}
@@ -156,12 +237,22 @@ fun SettingsScreenContent(
             SettingsSectionTitle(title = stringResource(R.string.settings_section_notifications))
             Spacer(modifier = Modifier.height(10.dp))
             NotificationSettingsCard(
-                reminder15m = uiState.settings.notifyReminder15m,
+                permissionState = permissionState,
+                upcomingEnabled = uiState.settings.notifyUpcoming,
+                overdueEnabled = uiState.settings.notifyOverdue,
+                achievementEnabled = uiState.settings.notifyAchievement,
                 soundEnabled = uiState.settings.notifySound,
                 dailySummary = uiState.settings.notifyDailySummary,
-                onReminder15mChanged = onReminder15mChanged,
+                defaultReminderEnabled = uiState.settings.defaultReminderEnabled,
+                defaultReminderOffsetMinutes = uiState.settings.defaultReminderOffsetMinutes,
+                onPermissionActionClick = onPermissionActionClick,
+                onUpcomingChanged = onUpcomingChanged,
+                onOverdueChanged = onOverdueChanged,
+                onAchievementChanged = onAchievementChanged,
                 onNotificationSoundChanged = onNotificationSoundChanged,
-                onDailySummaryChanged = onDailySummaryChanged
+                onDailySummaryChanged = onDailySummaryChanged,
+                onDefaultReminderEnabledChanged = onDefaultReminderEnabledChanged,
+                onDefaultReminderOffsetChanged = onDefaultReminderOffsetChanged
             )
         }
 
@@ -460,12 +551,22 @@ private fun AccentColorDot(
 
 @Composable
 private fun NotificationSettingsCard(
-    reminder15m: Boolean,
+    permissionState: NotificationPermissionState,
+    upcomingEnabled: Boolean,
+    overdueEnabled: Boolean,
+    achievementEnabled: Boolean,
     soundEnabled: Boolean,
     dailySummary: Boolean,
-    onReminder15mChanged: (Boolean) -> Unit,
+    defaultReminderEnabled: Boolean,
+    defaultReminderOffsetMinutes: Int,
+    onPermissionActionClick: () -> Unit,
+    onUpcomingChanged: (Boolean) -> Unit,
+    onOverdueChanged: (Boolean) -> Unit,
+    onAchievementChanged: (Boolean) -> Unit,
     onNotificationSoundChanged: (Boolean) -> Unit,
-    onDailySummaryChanged: (Boolean) -> Unit
+    onDailySummaryChanged: (Boolean) -> Unit,
+    onDefaultReminderEnabledChanged: (Boolean) -> Unit,
+    onDefaultReminderOffsetChanged: (Int) -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -473,36 +574,146 @@ private fun NotificationSettingsCard(
         color = MaterialTheme.colorScheme.surface
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
+            // A. Trạng thái quyền hệ thống
+            val permissionStatusText = when (permissionState) {
+                NotificationPermissionState.GRANTED -> stringResource(R.string.settings_notify_permission_granted)
+                NotificationPermissionState.NOT_GRANTED -> stringResource(R.string.settings_notify_permission_not_granted)
+                NotificationPermissionState.BLOCKED -> stringResource(R.string.settings_notify_permission_blocked)
+            }
+            val permissionActionText = when (permissionState) {
+                NotificationPermissionState.NOT_GRANTED -> stringResource(R.string.settings_notify_permission_enable)
+                NotificationPermissionState.GRANTED,
+                NotificationPermissionState.BLOCKED -> stringResource(R.string.settings_notify_permission_open_settings)
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onPermissionActionClick)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_notify_permission_title),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = permissionStatusText,
+                        fontSize = 12.sp,
+                        color = if (permissionState == NotificationPermissionState.GRANTED) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = permissionActionText,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            SettingsDivider()
             NotificationSwitchRow(
-                title = stringResource(R.string.settings_notify_reminder_title),
-                subtitle = stringResource(R.string.settings_notify_reminder_subtitle),
-                checked = reminder15m,
-                onCheckedChange = onReminder15mChanged
+                title = stringResource(R.string.settings_notify_upcoming_title),
+                subtitle = stringResource(R.string.settings_notify_upcoming_subtitle),
+                checked = upcomingEnabled,
+                onCheckedChange = onUpcomingChanged
             )
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                color = MaterialTheme.colorScheme.outlineVariant,
-                thickness = 0.8.dp
-            )
+            SettingsDivider()
             NotificationSwitchRow(
-                title = stringResource(R.string.settings_notify_sound_title),
-                subtitle = stringResource(R.string.settings_notify_sound_subtitle),
-                checked = soundEnabled,
-                onCheckedChange = onNotificationSoundChanged
+                title = stringResource(R.string.settings_notify_overdue_title),
+                subtitle = stringResource(R.string.settings_notify_overdue_subtitle),
+                checked = overdueEnabled,
+                onCheckedChange = onOverdueChanged
             )
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                color = MaterialTheme.colorScheme.outlineVariant,
-                thickness = 0.8.dp
+            SettingsDivider()
+            NotificationSwitchRow(
+                title = stringResource(R.string.settings_notify_achievement_title),
+                subtitle = stringResource(R.string.settings_notify_achievement_subtitle),
+                checked = achievementEnabled,
+                onCheckedChange = onAchievementChanged
             )
+            SettingsDivider()
             NotificationSwitchRow(
                 title = stringResource(R.string.settings_notify_summary_title),
                 subtitle = stringResource(R.string.settings_notify_summary_subtitle),
                 checked = dailySummary,
                 onCheckedChange = onDailySummaryChanged
             )
+            SettingsDivider()
+            NotificationSwitchRow(
+                title = stringResource(R.string.settings_notify_sound_title),
+                subtitle = stringResource(R.string.settings_notify_sound_subtitle),
+                checked = soundEnabled,
+                onCheckedChange = onNotificationSoundChanged
+            )
+            SettingsDivider()
+            NotificationSwitchRow(
+                title = stringResource(R.string.settings_notify_default_reminder_title),
+                subtitle = stringResource(R.string.settings_notify_default_reminder_subtitle),
+                checked = defaultReminderEnabled,
+                onCheckedChange = onDefaultReminderEnabledChanged
+            )
+            if (defaultReminderEnabled) {
+                SettingsDivider()
+                val offsetOptions = listOf(15, 30, 60, 1440)
+                val offsetLabel = when (defaultReminderOffsetMinutes) {
+                    30 -> stringResource(R.string.create_remind_before_30m)
+                    60 -> stringResource(R.string.create_remind_before_1h)
+                    1440 -> stringResource(R.string.create_remind_before_1d)
+                    else -> stringResource(R.string.create_remind_before_15m)
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            val idx = offsetOptions.indexOf(defaultReminderOffsetMinutes)
+                            val next = offsetOptions[(idx + 1) % offsetOptions.size]
+                            onDefaultReminderOffsetChanged(next)
+                        }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_notify_default_offset_title),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Text(
+                            text = offsetLabel,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun SettingsDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        color = MaterialTheme.colorScheme.outlineVariant,
+        thickness = 0.8.dp
+    )
 }
 
 @Composable
@@ -539,8 +750,8 @@ private fun NotificationSwitchRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = SwitchGreenActive,
+                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                checkedTrackColor = MaterialTheme.colorScheme.primary,
                 uncheckedThumbColor = Color.White,
                 uncheckedTrackColor = MaterialTheme.colorScheme.outlineVariant,
                 uncheckedBorderColor = Color.Transparent

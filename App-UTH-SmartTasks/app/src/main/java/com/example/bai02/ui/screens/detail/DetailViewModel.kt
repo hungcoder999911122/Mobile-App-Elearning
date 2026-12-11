@@ -6,18 +6,25 @@ import androidx.lifecycle.viewModelScope
 import com.example.bai02.data.local.SettingsStorage
 import com.example.bai02.data.local.UserProfileStorage
 import com.example.bai02.data.model.DetailUiState
+import com.example.bai02.data.model.NotificationItem
+import com.example.bai02.data.model.NotificationType
 import com.example.bai02.data.model.Subtask
 import com.example.bai02.data.model.SubtaskDto
 import com.example.bai02.data.model.WeeklyActivity
 import com.example.bai02.data.repository.NetworkTaskRepository
+import com.example.bai02.data.repository.NotificationRepository
 import com.example.bai02.data.repository.TaskRepository
 import com.example.bai02.worker.DeadlineCalculator
 import com.example.bai02.worker.NotificationScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * ViewModel quản lý logic và trạng thái của màn hình Chi tiết công việc (DetailScreen).
@@ -26,7 +33,12 @@ class DetailViewModel(
     private val repository: TaskRepository = NetworkTaskRepository(),
     private val profileStorage: UserProfileStorage? = null,
     private val notificationScheduler: NotificationScheduler? = null,
-    private val settingsStorage: SettingsStorage? = null
+    private val settingsStorage: SettingsStorage? = null,
+    private val notificationRepository: NotificationRepository? = null,
+    private val ownerIdProvider: () -> String = { "" },
+    private val achievementTextProvider: (Int) -> Pair<String, String> = { count ->
+        "Làm tốt lắm!" to "Bạn đã xong $count việc trong hôm nay."
+    }
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DetailUiState(isLoading = true))
@@ -88,16 +100,55 @@ class DetailViewModel(
                         delta = if (newDoneState) 1 else -1
                     )
                 }
+                val settings = settingsStorage?.let { runCatching { it.getInitialSettings() }.getOrNull() }
+                val rawOwnerId = ownerIdProvider()
+                val isGuest = rawOwnerId.isBlank()
+                val ownerId = rawOwnerId.ifBlank { "guest" }
                 if (updatedTask.isCompleted) {
                     notificationScheduler?.cancelTaskReminder(updatedTask.id)
+                    if (settings?.notifyAchievement != false && notificationRepository != null) {
+                        val todayKey = WeeklyActivity.todayDateKey()
+                        val todayCount = profileStorage?.dailyCompletedCountsFlow?.first()?.get(todayKey) ?: 1
+                        val (title, message) = achievementTextProvider(todayCount.coerceAtLeast(1))
+                        val timeText = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+                        notificationRepository.upsertByEventKey(
+                            NotificationItem(
+                                id = "achievement_${todayKey}_${ownerId}",
+                                type = NotificationType.GREAT_JOB,
+                                title = title,
+                                message = message,
+                                timeText = timeText,
+                                isUnread = true,
+                                relatedTaskId = updatedTask.id,
+                                ownerId = ownerId,
+                                eventKey = "achievement_${todayKey}_${ownerId}"
+                            )
+                        )
+                    }
                 } else {
-                    val reminderEnabled = settingsStorage?.getInitialSettings()?.notifyReminder15m ?: true
-                    if (reminderEnabled) {
-                        val deadline = DeadlineCalculator.calculateDeadlineMillis(updatedTask.date, updatedTask.time)
+                    val deadline = DeadlineCalculator.calculateDeadlineMillis(updatedTask.date, updatedTask.time)
+                    if ((settings?.notifyUpcoming != false) && updatedTask.reminderOffsetMinutes >= 0) {
                         notificationScheduler?.scheduleTaskReminder(
                             taskId = updatedTask.id,
                             deadlineMillis = deadline,
-                            reminderTimeMillis = DeadlineCalculator.calculateReminderTimeMillis(deadline)
+                            reminderTimeMillis = DeadlineCalculator.calculateReminderTimeMillis(
+                                deadline,
+                                updatedTask.reminderOffsetMinutes
+                            ),
+                            taskTitle = updatedTask.title,
+                            taskTime = updatedTask.time,
+                            ownerId = ownerId,
+                            isGuest = isGuest
+                        )
+                    }
+                    if (settings?.notifyOverdue != false) {
+                        notificationScheduler?.scheduleOverdueCheck(
+                            taskId = updatedTask.id,
+                            deadlineMillis = deadline,
+                            taskTitle = updatedTask.title,
+                            taskTime = updatedTask.time,
+                            ownerId = ownerId,
+                            isGuest = isGuest
                         )
                     }
                 }
@@ -236,7 +287,12 @@ class DetailViewModel(
         private val repository: TaskRepository = NetworkTaskRepository(),
         private val profileStorage: UserProfileStorage? = null,
         private val notificationScheduler: NotificationScheduler? = null,
-        private val settingsStorage: SettingsStorage? = null
+        private val settingsStorage: SettingsStorage? = null,
+        private val notificationRepository: NotificationRepository? = null,
+        private val ownerIdProvider: () -> String = { "" },
+        private val achievementTextProvider: (Int) -> Pair<String, String> = { count ->
+            "Làm tốt lắm!" to "Bạn đã xong $count việc trong hôm nay."
+        }
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -245,7 +301,10 @@ class DetailViewModel(
                     repository = repository,
                     profileStorage = profileStorage,
                     notificationScheduler = notificationScheduler,
-                    settingsStorage = settingsStorage
+                    settingsStorage = settingsStorage,
+                    notificationRepository = notificationRepository,
+                    ownerIdProvider = ownerIdProvider,
+                    achievementTextProvider = achievementTextProvider
                 ) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
