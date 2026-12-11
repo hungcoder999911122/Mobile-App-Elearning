@@ -1,5 +1,10 @@
 package com.example.bai02.ui.screens.notifications
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -23,9 +28,28 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.bai02.data.local.SettingsManager
+import com.example.bai02.data.local.SettingsStorage
+import com.example.bai02.worker.NotificationPermissionState
+import com.example.bai02.worker.TaskNotificationHelper
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +67,7 @@ import com.example.bai02.R
 import com.example.bai02.data.model.NotificationItem
 import com.example.bai02.data.model.NotificationType
 import com.example.bai02.data.model.NotificationUiState
+import com.example.bai02.ui.components.localizedNotificationText
 
 private val NotificationTextPrimary = Color(0xFF111827)
 private val NotificationTextSecondary = Color(0xFF6B7280)
@@ -55,21 +80,85 @@ private val NotificationTextMuted = Color(0xFF94A3B8)
 fun NotificationContent(
     modifier: Modifier = Modifier,
     viewModel: NotificationViewModel = viewModel(),
+    settingsStorage: SettingsStorage? = null,
+    onSyncNotificationSchedules: suspend () -> Unit = {},
     onAddNewTaskClick: () -> Unit = {},
-    onNavigateToSettings: () -> Unit = {}
+    onNavigateToSettings: () -> Unit = {},
+    onNotificationTaskClick: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val coroutineScope = rememberCoroutineScope()
+    val resolvedSettingsStorage = remember(context, settingsStorage) {
+        settingsStorage ?: SettingsManager(context.applicationContext)
+    }
+    val appSettings by resolvedSettingsStorage.settingsFlow.collectAsState(
+        initial = com.example.bai02.data.local.AppSettings()
+    )
+    var permissionCheckVersion by remember { mutableIntStateOf(0) }
 
-    // Bắt đầu đếm ngược 10 giây khi tab Thông báo được mở
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                permissionCheckVersion++
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val permissionState = remember(permissionCheckVersion, appSettings.notificationPermissionAsked) {
+        val shouldShowRationale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && activity != null) {
+            ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            false
+        }
+        TaskNotificationHelper.resolvePermissionState(
+            context = context,
+            wasAskedBefore = appSettings.notificationPermissionAsked,
+            shouldShowRationale = shouldShowRationale
+        )
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        permissionCheckVersion++
+        coroutineScope.launch {
+            resolvedSettingsStorage.markNotificationPermissionAsked()
+            if (granted) {
+                onSyncNotificationSchedules()
+            }
+        }
+    }
+
+    // Bắt đầu đếm ngược 10 giây khi tab Thông báo được mở (chỉ áp dụng sample mode)
     LaunchedEffect(Unit) {
+        viewModel.refreshSession()
         viewModel.onNotificationTabOpened()
     }
 
     NotificationScreenContent(
         uiState = uiState,
+        permissionState = permissionState,
         modifier = modifier,
         onMarkAllAsRead = viewModel::markAllAsRead,
-        onNotificationClick = viewModel::markAsRead,
+        onNotificationClick = { item ->
+            viewModel.markAsRead(item.id)
+            item.relatedTaskId?.takeIf { it.isNotBlank() }?.let(onNotificationTaskClick)
+        },
+        onEnableNotificationsClick = {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                TaskNotificationHelper.openAppNotificationSettings(context)
+            }
+        },
+        onOpenAppSettingsClick = {
+            TaskNotificationHelper.openAppNotificationSettings(context)
+        },
         onAddNewTaskClick = onAddNewTaskClick,
         onNavigateToSettings = onNavigateToSettings
     )
@@ -82,8 +171,11 @@ fun NotificationContent(
 fun NotificationScreenContent(
     uiState: NotificationUiState,
     modifier: Modifier = Modifier,
+    permissionState: NotificationPermissionState = NotificationPermissionState.GRANTED,
     onMarkAllAsRead: () -> Unit = {},
-    onNotificationClick: (String) -> Unit = {},
+    onNotificationClick: (NotificationItem) -> Unit = {},
+    onEnableNotificationsClick: () -> Unit = {},
+    onOpenAppSettingsClick: () -> Unit = {},
     onAddNewTaskClick: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {}
 ) {
@@ -125,7 +217,16 @@ fun NotificationScreenContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(14.dp))
+
+        NotificationPermissionBanner(
+            permissionState = permissionState,
+            onEnableClick = onEnableNotificationsClick,
+            onOpenSystemSettingsClick = onOpenAppSettingsClick,
+            onOpenInAppSettingsClick = onNavigateToSettings
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
 
         // Chuyển đổi mượt mà giữa danh sách thông báo và Empty View khi danh sách về rỗng
         AnimatedContent(
@@ -152,9 +253,146 @@ fun NotificationScreenContent(
 }
 
 @Composable
+private fun NotificationPermissionBanner(
+    permissionState: NotificationPermissionState,
+    onEnableClick: () -> Unit,
+    onOpenSystemSettingsClick: () -> Unit,
+    onOpenInAppSettingsClick: () -> Unit
+) {
+    when (permissionState) {
+        NotificationPermissionState.NOT_GRANTED -> {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Notifications,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.notifications_permission_title),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.notifications_permission_desc),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lineHeight = 16.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    TextButton(onClick = onEnableClick) {
+                        Text(
+                            text = stringResource(R.string.notifications_permission_cta),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+        }
+
+        NotificationPermissionState.BLOCKED -> {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Notifications,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.notifications_permission_blocked_title),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.notifications_permission_blocked_desc),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lineHeight = 16.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    TextButton(onClick = onOpenSystemSettingsClick) {
+                        Text(
+                            text = stringResource(R.string.notifications_permission_open_settings),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+        }
+
+        NotificationPermissionState.GRANTED -> {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .clickable(onClick = onOpenInAppSettingsClick)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Check,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.notifications_permission_enabled_title),
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.notifications_permission_manage),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun NotificationListView(
     notifications: List<NotificationItem>,
-    onNotificationClick: (String) -> Unit
+    onNotificationClick: (NotificationItem) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -172,7 +410,7 @@ private fun NotificationListView(
                     notifications.forEachIndexed { index, item ->
                         NotificationRow(
                             item = item,
-                            onClick = { onNotificationClick(item.id) }
+                            onClick = { onNotificationClick(item) }
                         )
                         if (index < notifications.lastIndex) {
                             HorizontalDivider(
@@ -194,6 +432,7 @@ private fun NotificationRow(
     onClick: () -> Unit
 ) {
     val style = item.type.toVisualStyle()
+    val (displayTitle, displayMessage) = localizedNotificationText(item)
 
     Row(
         modifier = Modifier
@@ -228,7 +467,7 @@ private fun NotificationRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = item.title,
+                    text = displayTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -239,7 +478,7 @@ private fun NotificationRow(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = item.timeText,
+                        text = formatNotificationTime(item),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp
                     )
@@ -258,7 +497,7 @@ private fun NotificationRow(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = item.message,
+                text = displayMessage,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp,
                 lineHeight = 18.sp
@@ -403,6 +642,20 @@ private fun NotificationType.toVisualStyle(): NotificationVisualStyle = when (th
         iconTint = Color(0xFF8B5CF6),
         containerColor = Color(0xFFF3E8FF)
     )
+}
+
+@Composable
+private fun formatNotificationTime(item: NotificationItem): String {
+    if (item.createdAt <= 0L) return item.timeText
+    val nowCal = Calendar.getInstance()
+    val itemCal = Calendar.getInstance().apply { timeInMillis = item.createdAt }
+    val sameYear = nowCal.get(Calendar.YEAR) == itemCal.get(Calendar.YEAR)
+    val dayDiff = nowCal.get(Calendar.DAY_OF_YEAR) - itemCal.get(Calendar.DAY_OF_YEAR)
+    return when {
+        sameYear && dayDiff == 0 -> SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(item.createdAt))
+        sameYear && dayDiff == 1 -> stringResource(R.string.notifications_time_yesterday)
+        else -> SimpleDateFormat("dd/MM", Locale.getDefault()).format(Date(item.createdAt))
+    }
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFFF8F9FD)

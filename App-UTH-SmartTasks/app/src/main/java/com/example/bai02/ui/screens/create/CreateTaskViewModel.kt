@@ -27,7 +27,8 @@ import java.util.Locale
 class CreateTaskViewModel(
     private val repository: TaskRepository = NetworkTaskRepository(),
     private val notificationScheduler: NotificationScheduler? = null,
-    private val settingsStorage: SettingsStorage? = null
+    private val settingsStorage: SettingsStorage? = null,
+    private val ownerIdProvider: () -> String = { "" }
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CreateTaskUiState())
@@ -61,7 +62,48 @@ class CreateTaskViewModel(
     }
 
     fun onRemindToggle(enabled: Boolean) {
-        _uiState.update { it.copy(isRemindEnabled = enabled) }
+        _uiState.update { current ->
+            val nextOffset = if (enabled) {
+                if (current.reminderOffsetMinutes >= 0) current.reminderOffsetMinutes else defaultReminderOffset
+            } else {
+                -1
+            }
+            current.copy(
+                isRemindEnabled = enabled,
+                reminderOffsetMinutes = nextOffset
+            )
+        }
+    }
+
+    fun onReminderOffsetSelected(offsetMinutes: Int) {
+        _uiState.update {
+            it.copy(
+                isRemindEnabled = offsetMinutes >= 0,
+                reminderOffsetMinutes = offsetMinutes
+            )
+        }
+    }
+
+    private var defaultReminderOffset: Int = 15
+
+    fun resetForm() {
+        _uiState.value = CreateTaskUiState()
+        val storage = settingsStorage ?: return
+        viewModelScope.launch {
+            val settings = runCatching { storage.getInitialSettings() }.getOrNull() ?: return@launch
+            defaultReminderOffset = settings.defaultReminderOffsetMinutes.takeIf { it >= 0 } ?: 15
+            val enabled = settings.defaultReminderEnabled
+            _uiState.update { current ->
+                if (current.title.isNotEmpty() || current.note.isNotEmpty()) {
+                    current
+                } else {
+                    current.copy(
+                        isRemindEnabled = enabled,
+                        reminderOffsetMinutes = if (enabled) defaultReminderOffset else -1
+                    )
+                }
+            }
+        }
     }
 
     fun onPrioritySelected(priority: TaskPriority) {
@@ -70,10 +112,6 @@ class CreateTaskViewModel(
 
     fun dismissError() {
         _uiState.update { it.copy(errorMessage = null) }
-    }
-
-    fun resetForm() {
-        _uiState.value = CreateTaskUiState()
     }
 
     /**
@@ -102,7 +140,8 @@ class CreateTaskViewModel(
             date = currentState.selectedDate.key,
             time = currentState.selectedTime,
             priority = currentState.selectedPriority.apiValue,
-            remind = currentState.isRemindEnabled,
+            remind = currentState.isRemindEnabled && currentState.reminderOffsetMinutes >= 0,
+            reminderOffsetMinutes = if (currentState.isRemindEnabled) currentState.reminderOffsetMinutes else -1,
             done = false
         )
 
@@ -117,20 +156,40 @@ class CreateTaskViewModel(
 
             val result = repository.createTask(request)
             result.onSuccess { createdTask ->
-                if (request.remind) {
-                    val reminderEnabled = settingsStorage?.getInitialSettings()?.notifyReminder15m ?: true
-                    if (reminderEnabled) {
-                        val deadlineMillis = DeadlineCalculator.calculateDeadlineMillis(
-                            createdTask.date,
-                            createdTask.time
+                val settings = settingsStorage?.let { runCatching { it.getInitialSettings() }.getOrNull() }
+                val deadlineMillis = DeadlineCalculator.calculateDeadlineMillis(
+                    createdTask.date,
+                    createdTask.time
+                )
+                val isGuest = ownerIdProvider().isBlank()
+                val ownerId = ownerIdProvider().ifBlank { "guest" }
+                if (request.remind && request.reminderOffsetMinutes >= 0) {
+                    val upcomingEnabled = settings?.notifyUpcoming ?: true
+                    if (upcomingEnabled) {
+                        val reminderMillis = DeadlineCalculator.calculateReminderTimeMillis(
+                            deadlineMillis,
+                            request.reminderOffsetMinutes
                         )
-                        val reminderMillis = DeadlineCalculator.calculateReminderTimeMillis(deadlineMillis)
                         notificationScheduler?.scheduleTaskReminder(
                             taskId = createdTask.id,
                             deadlineMillis = deadlineMillis,
-                            reminderTimeMillis = reminderMillis
+                            reminderTimeMillis = reminderMillis,
+                            taskTitle = createdTask.title,
+                            taskTime = createdTask.time,
+                            ownerId = ownerId,
+                            isGuest = isGuest
                         )
                     }
+                }
+                if (settings?.notifyOverdue != false) {
+                    notificationScheduler?.scheduleOverdueCheck(
+                        taskId = createdTask.id,
+                        deadlineMillis = deadlineMillis,
+                        taskTitle = createdTask.title,
+                        taskTime = createdTask.time,
+                        ownerId = ownerId,
+                        isGuest = isGuest
+                    )
                 }
                 _uiState.update {
                     it.copy(
@@ -154,7 +213,8 @@ class CreateTaskViewModel(
     class Factory(
         private val repository: TaskRepository,
         private val notificationScheduler: NotificationScheduler? = null,
-        private val settingsStorage: SettingsStorage? = null
+        private val settingsStorage: SettingsStorage? = null,
+        private val ownerIdProvider: () -> String = { "" }
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -162,7 +222,8 @@ class CreateTaskViewModel(
                 return CreateTaskViewModel(
                     repository = repository,
                     notificationScheduler = notificationScheduler,
-                    settingsStorage = settingsStorage
+                    settingsStorage = settingsStorage,
+                    ownerIdProvider = ownerIdProvider
                 ) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")

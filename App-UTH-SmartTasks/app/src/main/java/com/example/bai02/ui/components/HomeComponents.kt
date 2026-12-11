@@ -10,7 +10,11 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Card
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -152,6 +156,7 @@ fun CustomBottomBar(
     selectedTab: HomeTab,
     onTabSelected: (HomeTab) -> Unit,
     onAddClick: () -> Unit,
+    unreadNotificationCount: Int = 0,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -198,6 +203,7 @@ fun CustomBottomBar(
                         BottomNavItem(
                             tab = HomeTab.NOTIFICATIONS,
                             isSelected = selectedTab == HomeTab.NOTIFICATIONS,
+                            badgeCount = unreadNotificationCount,
                             onClick = { onTabSelected(HomeTab.NOTIFICATIONS) }
                         )
                     }
@@ -243,6 +249,7 @@ fun BottomNavItem(
     tab: HomeTab,
     isSelected: Boolean,
     onClick: () -> Unit,
+    badgeCount: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val label = stringResource(tab.labelResId)
@@ -259,12 +266,32 @@ fun BottomNavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = tab.icon,
-            contentDescription = label,
-            tint = itemColor,
-            modifier = Modifier.size(22.dp)
-        )
+        if (badgeCount > 0) {
+            BadgedBox(
+                badge = {
+                    Badge {
+                        Text(
+                            text = if (badgeCount > 99) "99+" else badgeCount.toString(),
+                            fontSize = 10.sp
+                        )
+                    }
+                }
+            ) {
+                Icon(
+                    imageVector = tab.icon,
+                    contentDescription = label,
+                    tint = itemColor,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        } else {
+            Icon(
+                imageVector = tab.icon,
+                contentDescription = label,
+                tint = itemColor,
+                modifier = Modifier.size(22.dp)
+            )
+        }
         Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = label,

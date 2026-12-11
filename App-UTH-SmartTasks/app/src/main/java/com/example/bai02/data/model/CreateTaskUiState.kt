@@ -21,6 +21,20 @@ enum class TaskDateOption(val label: String, val key: String) {
 }
 
 
+enum class ReminderOption(val offsetMinutes: Int) {
+    NONE(-1),
+    AT_TIME(0),
+    BEFORE_15M(15),
+    BEFORE_30M(30),
+    BEFORE_1H(60),
+    BEFORE_1D(1440);
+
+    companion object {
+        fun fromOffsetMinutes(minutes: Int): ReminderOption =
+            entries.firstOrNull { it.offsetMinutes == minutes } ?: BEFORE_15M
+    }
+}
+
 data class CreateTaskUiState(
     val title: String = "",
     val note: String = "",
@@ -28,6 +42,7 @@ data class CreateTaskUiState(
     val selectedDate: TaskDateOption = TaskDateOption.TODAY,
     val selectedTime: String = "19:00",
     val isRemindEnabled: Boolean = true,
+    val reminderOffsetMinutes: Int = 15,
     val selectedPriority: TaskPriority = TaskPriority.MEDIUM,
     val titleError: String? = null,
     val isSubmitting: Boolean = false,

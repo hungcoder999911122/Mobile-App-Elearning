@@ -30,7 +30,15 @@ private class RecordingNotificationScheduler : NotificationScheduler {
     var syncCallCount: Int = 0
         private set
 
-    override fun scheduleTaskReminder(taskId: String, deadlineMillis: Long?, reminderTimeMillis: Long?) {}
+    override fun scheduleTaskReminder(
+        taskId: String,
+        deadlineMillis: Long?,
+        reminderTimeMillis: Long?,
+        taskTitle: String,
+        taskTime: String,
+        ownerId: String,
+        isGuest: Boolean
+    ) {}
     override fun cancelTaskReminder(taskId: String) {}
     override fun scheduleDailySummary() {}
     override fun cancelDailySummary() {}

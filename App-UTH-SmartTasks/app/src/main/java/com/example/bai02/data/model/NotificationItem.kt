@@ -19,7 +19,11 @@ data class NotificationItem(
     val title: String,
     val message: String,
     val timeText: String,
-    val isUnread: Boolean = false
+    val isUnread: Boolean = false,
+    val relatedTaskId: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+    val ownerId: String = "",
+    val eventKey: String? = null
 ) {
     /**
      * Trả về bản sao của thông báo với trạng thái đã đọc.

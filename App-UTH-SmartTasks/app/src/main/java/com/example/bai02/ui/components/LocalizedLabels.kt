@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.example.bai02.R
+import com.example.bai02.data.model.NotificationItem
+import com.example.bai02.data.model.NotificationType
 import com.example.bai02.data.model.TaskCategory
 import com.example.bai02.data.model.TaskDateOption
 import com.example.bai02.data.model.TaskFilterType
@@ -100,6 +102,7 @@ fun localizedWeekdayLabel(dayLabel: String): String = when (dayLabel.trim().uppe
 fun localizedDetailSourceName(fromScreenName: String): String = when (fromScreenName.trim().lowercase()) {
     "trang chủ", "home" -> stringResource(R.string.nav_home)
     "danh sách", "tasks" -> stringResource(R.string.tasks_title)
+    "thông báo", "notifications" -> stringResource(R.string.notifications_title)
     else -> fromScreenName
 }
 
@@ -110,5 +113,79 @@ fun localizedGuestDisplayName(user: UserProfile): String {
     } else {
         user.fullName
     }
+}
+
+private val UPCOMING_VI_REGEX = Regex("^(.+?)\\s+lúc\\s+([^.]+)\\.$")
+private val UPCOMING_EN_REGEX = Regex("^(.+?)\\s+at\\s+([^.]+)\\.$")
+private val OVERDUE_VI_REGEX = Regex("^(.+?)\\s+đã quá hạn\\s+\\(([^)]+)\\)\\.$")
+private val OVERDUE_EN_REGEX = Regex("^(.+?)\\s+is overdue\\s+\\(([^)]+)\\)\\.$")
+private val ACHIEVEMENT_VI_REGEX = Regex("^Bạn đã xong\\s+(\\d+)\\s+việc trong hôm nay\\.$")
+private val ACHIEVEMENT_EN_REGEX = Regex("^You completed\\s+(\\d+)\\s+tasks today\\.$")
+private val SUMMARY_VI_REGEX = Regex("^Bạn đã hoàn thành\\s+(\\d+)\\s+việc,\\s+còn\\s+(\\d+)\\s+việc đang chờ\\.$")
+private val SUMMARY_EN_REGEX = Regex("^You completed\\s+(\\d+)\\s+tasks,\\s+with\\s+(\\d+)\\s+pending\\.$")
+
+@Composable
+fun localizedNotificationText(item: NotificationItem): Pair<String, String> {
+    val localizedTitle = when (item.type) {
+        NotificationType.UPCOMING_DEADLINE -> stringResource(R.string.notifications_upcoming_title)
+        NotificationType.OVERDUE -> stringResource(R.string.notifications_overdue_title)
+        NotificationType.REMINDER -> stringResource(R.string.notifications_reminder_title)
+        NotificationType.GREAT_JOB -> {
+            val isDailySummary = item.eventKey?.startsWith("daily_summary_") == true ||
+                item.title.equals("Tổng kết cuối ngày", ignoreCase = true) ||
+                item.title.equals("Daily summary", ignoreCase = true)
+            if (isDailySummary) {
+                stringResource(R.string.notifications_daily_summary_title)
+            } else {
+                stringResource(R.string.notifications_achievement_title)
+            }
+        }
+    }
+
+    val msg = item.message.trim()
+    val localizedMessage = when (item.type) {
+        NotificationType.UPCOMING_DEADLINE,
+        NotificationType.REMINDER -> {
+            val match = UPCOMING_VI_REGEX.matchEntire(msg) ?: UPCOMING_EN_REGEX.matchEntire(msg)
+            if (match != null) {
+                val resId = if (item.type == NotificationType.REMINDER) {
+                    R.string.notifications_reminder_message
+                } else {
+                    R.string.notifications_upcoming_message
+                }
+                stringResource(resId, match.groupValues[1], match.groupValues[2])
+            } else {
+                item.message
+            }
+        }
+
+        NotificationType.OVERDUE -> {
+            val match = OVERDUE_VI_REGEX.matchEntire(msg) ?: OVERDUE_EN_REGEX.matchEntire(msg)
+            if (match != null) {
+                stringResource(R.string.notifications_overdue_message, match.groupValues[1], match.groupValues[2])
+            } else {
+                item.message
+            }
+        }
+
+        NotificationType.GREAT_JOB -> {
+            val summaryMatch = SUMMARY_VI_REGEX.matchEntire(msg) ?: SUMMARY_EN_REGEX.matchEntire(msg)
+            val achieveMatch = ACHIEVEMENT_VI_REGEX.matchEntire(msg) ?: ACHIEVEMENT_EN_REGEX.matchEntire(msg)
+            when {
+                summaryMatch != null -> stringResource(
+                    R.string.notifications_daily_summary_message,
+                    summaryMatch.groupValues[1].toIntOrNull() ?: 0,
+                    summaryMatch.groupValues[2].toIntOrNull() ?: 0
+                )
+                achieveMatch != null -> stringResource(
+                    R.string.notifications_achievement_message,
+                    achieveMatch.groupValues[1].toIntOrNull() ?: 1
+                )
+                else -> item.message
+            }
+        }
+    }
+
+    return localizedTitle to localizedMessage
 }
 
