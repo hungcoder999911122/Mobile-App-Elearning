@@ -18,7 +18,6 @@ import com.example.bai02.data.model.Subtask
 data class TaskEntity(
     @PrimaryKey
     val id: String,
-    val ownerId: String = "",
     val title: String,
     val description: String? = null,
     val categoryId: String,

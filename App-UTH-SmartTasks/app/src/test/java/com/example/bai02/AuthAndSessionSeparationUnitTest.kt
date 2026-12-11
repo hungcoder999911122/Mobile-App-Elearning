@@ -45,6 +45,21 @@ private class InMemoryFakeTaskDao : TaskDao {
     override fun observeTasksByCategory(categoryId: String): Flow<List<TaskEntity>> =
         items.map { list -> list.filter { it.categoryId == categoryId } }
 
+    override suspend fun getTasksByOwner(ownerId: String): List<TaskEntity> =
+        items.value.filter { it.ownerId == ownerId }
+
+    override suspend fun getPendingSyncTasks(ownerId: String): List<TaskEntity> =
+        items.value.filter { it.ownerId == ownerId && !it.isSynced }
+
+    override suspend fun markSoftDeleted(taskId: String, ownerId: String, updatedAt: Long) {
+        val current = items.value.toMutableList()
+        val idx = current.indexOfFirst { it.id == taskId && it.ownerId == ownerId }
+        if (idx >= 0) {
+            current[idx] = current[idx].copy(isDeleted = true, isSynced = false, updatedAt = updatedAt)
+            items.value = current
+        }
+    }
+
     override suspend fun upsertTask(task: TaskEntity) {
         val current = items.value.toMutableList()
         val idx = current.indexOfFirst { it.id == task.id && it.ownerId == task.ownerId }

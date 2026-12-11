@@ -59,6 +59,12 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import kotlinx.coroutines.launch
 
+private val LoginBrandBlue = Color(0xFF3B71F3)
+private val LoginBackground = Color.White
+private val LoginTextPrimary = Color(0xFF0F172A)
+private val LoginTextSecondary = Color(0xFF64748B)
+private val LoginBorder = Color(0xFFE2E8F0)
+
 @Composable
 fun LoginScreen(
     authRepository: AuthRepository = remember { FirebaseAuthRepository() },
@@ -79,7 +85,7 @@ fun LoginScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(LoginBackground)
             .systemBarsPadding()    // Tự động tạo khoảng lùi an toàn né Status Bar và Navigation Bar
             .padding(horizontal = 24.dp, vertical = 16.dp)
     ){
@@ -94,7 +100,7 @@ fun LoginScreen(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Back",
-                    tint = MaterialTheme.colorScheme.onBackground
+                    tint = LoginTextPrimary
                 )
             }
         }
@@ -109,8 +115,8 @@ fun LoginScreen(
                 .shadow(
                     elevation = 16.dp,
                     shape = RoundedCornerShape(20.dp),  // Hình dáng của cái bóng
-                    spotColor = MaterialTheme.colorScheme.primary,
-                    ambientColor = MaterialTheme.colorScheme.primary
+                    spotColor = LoginBrandBlue,
+                    ambientColor = LoginBrandBlue
                 )
                 .clip(RoundedCornerShape(20.dp))  // Bo góc ảnh, khớp với bóng
         )
@@ -122,7 +128,7 @@ fun LoginScreen(
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = BeVietnamPro,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = LoginTextPrimary,
             lineHeight = 38.sp
         )
 
@@ -132,7 +138,7 @@ fun LoginScreen(
             text = stringResource(R.string.login_subtitle),
             fontSize = 16.sp,
             fontFamily = BeVietnamPro,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = LoginTextSecondary,
             lineHeight = 24.sp
         )
 
@@ -195,13 +201,13 @@ fun LoginScreen(
                     .fillMaxWidth()
                     .height(50.dp),
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                border = BorderStroke(1.dp, LoginBorder)
             ) {
                 // Thay thế bằng Image logo Google chuẩn
-                Text(text = "G", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(end = 8.dp))
+                Text(text = "G", fontWeight = FontWeight.Bold, color = LoginTextPrimary, modifier = Modifier.padding(end = 8.dp))
                 Text(
                     text = stringResource(R.string.login_continue_google),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = LoginTextPrimary,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 16.sp
                 )
@@ -213,14 +219,14 @@ fun LoginScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ){
-                HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(modifier = Modifier.weight(1f), color = LoginBorder)
                 Text(
                     text = stringResource(R.string.login_or),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = LoginTextSecondary,
                     fontSize = 14.sp,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
-                HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(modifier = Modifier.weight(1f), color = LoginBorder)
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -236,7 +242,7 @@ fun LoginScreen(
                     text = stringResource(
                         if (isLoading) R.string.login_processing else R.string.login_guest_button
                     ),
-                    color = MaterialTheme.colorScheme.primary,
+                    color = LoginBrandBlue,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
@@ -256,11 +262,11 @@ fun FeatureItem(icon: androidx.compose.ui.graphics.vector.ImageVector, text: Str
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = LoginBrandBlue,
             modifier = Modifier.size(24.dp)
         )
         Spacer(modifier = Modifier.width(12.dp))
-        Text(text = text, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text = text, fontSize = 14.sp, color = LoginTextSecondary)
     }
 }
 
@@ -276,7 +282,7 @@ fun TermsAndPrivacyText(
     val linkStyle = TextLinkStyles(
         style = SpanStyle(
             textDecoration = TextDecoration.Underline,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = LoginTextPrimary,
             fontWeight = FontWeight.Medium
         )
     )
@@ -320,7 +326,7 @@ fun TermsAndPrivacyText(
     Text(
         text = annotatedString,
         fontSize = 12.sp,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = LoginTextSecondary,
         textAlign = TextAlign.Center,
         lineHeight = 18.sp,
         modifier = Modifier

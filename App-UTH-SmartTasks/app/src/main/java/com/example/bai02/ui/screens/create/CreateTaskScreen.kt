@@ -60,7 +60,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -71,13 +70,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.bai02.R
 import com.example.bai02.data.model.CreateTaskUiState
 import com.example.bai02.data.model.TaskCategory
 import com.example.bai02.data.model.TaskDateOption
 import com.example.bai02.data.model.TaskPriority
-import com.example.bai02.ui.components.localizedLabel
-import com.example.bai02.ui.components.localizedName
 
 /**
  * Stateful Composable kết nối [CreateTaskViewModel] với giao diện tạo công việc mới.

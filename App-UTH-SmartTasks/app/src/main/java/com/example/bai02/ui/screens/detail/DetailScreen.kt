@@ -43,7 +43,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -53,13 +52,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.bai02.R
 import com.example.bai02.data.model.DetailUiState
 import com.example.bai02.data.model.Subtask
 import com.example.bai02.data.model.Task
-import com.example.bai02.ui.components.localizedFormattedDateTime
-import com.example.bai02.ui.components.localizedName
-import com.example.bai02.ui.components.localizedPriorityText
 import com.example.bai02.ui.components.localizedRemindText
 import kotlinx.coroutines.delay
 

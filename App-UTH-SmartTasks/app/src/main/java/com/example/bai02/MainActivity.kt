@@ -85,10 +85,6 @@ class MainActivity : AppCompatActivity() {
             val loadedInitial = initialSettings
             if (loadedInitial != null) {
                 val appSettings by settingsManager.settingsFlow.collectAsState(initial = loadedInitial)
-                val baseContext = LocalContext.current
-                val (localizedContext, localizedConfig) = remember(appSettings.languageCode, baseContext) {
-                    LocaleHelper.createLocalizedContext(baseContext, appSettings.languageCode)
-                }
 
                 LaunchedEffect(appSettings.languageCode) {
                     LocaleHelper.applyLocale(appSettings.languageCode)

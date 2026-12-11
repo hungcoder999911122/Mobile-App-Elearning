@@ -27,16 +27,4 @@ object LocaleHelper {
         val normalized = AppLanguageRegistry.normalizeCode(languageCode)
         Locale.setDefault(Locale.forLanguageTag(normalized))
     }
-
-    fun createLocalizedContext(baseContext: Context, languageCode: String): Pair<Context, Configuration> {
-        val normalized = AppLanguageRegistry.normalizeCode(languageCode)
-        val locale = Locale.forLanguageTag(normalized)
-        Locale.setDefault(locale)
-        val config = Configuration(baseContext.resources.configuration).apply {
-            setLocale(locale)
-            setLayoutDirection(locale)
-        }
-        val localizedContext = baseContext.createConfigurationContext(config)
-        return localizedContext to config
-    }
 }

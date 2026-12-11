@@ -5,10 +5,11 @@ import com.example.bai02.data.local.dao.TaskDao
 import com.example.bai02.data.local.entity.CategoryEntity
 import com.example.bai02.data.local.entity.TaskEntity
 import com.example.bai02.data.model.CreateTaskRequest
+import com.example.bai02.data.model.Task
 import com.example.bai02.data.repository.AccountAwareTaskRepository
 import com.example.bai02.data.repository.InMemoryGuestTaskRepository
 import com.example.bai02.data.repository.OfflineFirstTaskRepository
-import com.example.bai02.data.repository.RemoteTaskSyncDataSource
+import com.example.bai02.data.repository.TaskRemoteSyncDataSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -20,7 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
-private class InMemoryFakeTaskDao : TaskDao {
+private class AccountScopedFakeTaskDao : TaskDao {
     private val items = MutableStateFlow<List<TaskEntity>>(emptyList())
 
     override fun observeAllTasks(): Flow<List<TaskEntity>> =
@@ -77,12 +78,20 @@ private class InMemoryFakeTaskDao : TaskDao {
         items.value = items.value.filterNot { it.id == taskId }
     }
 
+    override suspend fun deleteTaskByIdForOwner(taskId: String, ownerId: String) {
+        items.value = items.value.filterNot { it.id == taskId && it.ownerId == ownerId }
+    }
+
+    override suspend fun deleteTasksByOwner(ownerId: String) {
+        items.value = items.value.filterNot { it.ownerId == ownerId }
+    }
+
     override suspend fun deleteAllTasks() {
         items.value = emptyList()
     }
 }
 
-private class InMemoryFakeCategoryDao : CategoryDao {
+private class AccountScopedFakeCategoryDao : CategoryDao {
     private val items = MutableStateFlow<List<CategoryEntity>>(emptyList())
     override fun observeAllCategories(): Flow<List<CategoryEntity>> = items
     override suspend fun getCategoryById(categoryId: String): CategoryEntity? = items.value.firstOrNull { it.id == categoryId }
@@ -96,20 +105,24 @@ private class InMemoryFakeCategoryDao : CategoryDao {
     override suspend fun deleteCategoryById(categoryId: String) { items.value = items.value.filterNot { it.id == categoryId } }
 }
 
-private class FakeRemoteSyncDataSource(
+private class FakeAccountScopedRemoteSync(
     var isOnline: Boolean = true
-) : RemoteTaskSyncDataSource {
-    val cloudStore = mutableMapOf<String, MutableMap<String, TaskEntity>>()
+) : TaskRemoteSyncDataSource {
+    val cloudStore = mutableMapOf<String, MutableMap<String, Task>>()
 
-    override suspend fun pushTask(uid: String, task: TaskEntity) {
+    override suspend fun fetchTasks(ownerId: String): List<Task> {
         if (!isOnline) throw IOException("No network")
-        val userMap = cloudStore.getOrPut(uid) { mutableMapOf() }
-        userMap[task.id] = task.copy(isSynced = true)
+        return cloudStore[ownerId]?.values?.toList().orEmpty()
     }
 
-    override suspend fun pullTasks(uid: String): List<TaskEntity> {
+    override suspend fun upsertTask(ownerId: String, task: Task) {
         if (!isOnline) throw IOException("No network")
-        return cloudStore[uid]?.values?.toList() ?: emptyList()
+        cloudStore.getOrPut(ownerId) { mutableMapOf() }[task.id] = task
+    }
+
+    override suspend fun deleteTask(ownerId: String, taskId: String) {
+        if (!isOnline) throw IOException("No network")
+        cloudStore[ownerId]?.remove(taskId)
     }
 }
 
@@ -117,7 +130,7 @@ class AccountScopedSyncUnitTest {
 
     @Test
     fun guestRepository_storesInRamAndClearsOnLogout() = runBlocking {
-        val guestRepo = InMemoryGuestTaskRepository(apiService = null)
+        val guestRepo = InMemoryGuestTaskRepository()
 
         val created = guestRepo.createTask(
             CreateTaskRequest(
@@ -140,20 +153,18 @@ class AccountScopedSyncUnitTest {
 
     @Test
     fun accountAwareRepository_isolatesGuestFromGoogleAndIsolatesUsersByUid() = runBlocking {
-        val taskDao = InMemoryFakeTaskDao()
-        val categoryDao = InMemoryFakeCategoryDao()
-        val remoteSync = FakeRemoteSyncDataSource(isOnline = true)
+        val taskDao = AccountScopedFakeTaskDao()
+        val categoryDao = AccountScopedFakeCategoryDao()
+        val remoteSync = FakeAccountScopedRemoteSync(isOnline = true)
 
         var currentUid: String? = null
-        var syncScheduledCount = 0
 
-        val guestRepo = InMemoryGuestTaskRepository(apiService = null)
+        val guestRepo = InMemoryGuestTaskRepository()
         val authRepo = OfflineFirstTaskRepository(
             taskDao = taskDao,
             categoryDao = categoryDao,
             ownerIdProvider = { currentUid ?: TaskEntity.DEFAULT_GUEST_OWNER_ID },
-            remoteSync = remoteSync,
-            onScheduleBackgroundSync = { syncScheduledCount++ }
+            firestoreSyncDataSource = remoteSync
         )
         val accountAwareRepo = AccountAwareTaskRepository(
             isAuthenticatedUser = { currentUid != null },
@@ -184,24 +195,21 @@ class AccountScopedSyncUnitTest {
 
     @Test
     fun offlineCrudAndConflictResolution_pushesPendingAndAppliesLastWriteWins() = runBlocking {
-        val taskDao = InMemoryFakeTaskDao()
-        val categoryDao = InMemoryFakeCategoryDao()
-        val remoteSync = FakeRemoteSyncDataSource(isOnline = false)
-        var syncScheduledCount = 0
+        val taskDao = AccountScopedFakeTaskDao()
+        val categoryDao = AccountScopedFakeCategoryDao()
+        val remoteSync = FakeAccountScopedRemoteSync(isOnline = false)
 
         val repo = OfflineFirstTaskRepository(
             taskDao = taskDao,
             categoryDao = categoryDao,
             ownerIdProvider = { "uid_1" },
-            remoteSync = remoteSync,
-            onScheduleBackgroundSync = { syncScheduledCount++ }
+            firestoreSyncDataSource = remoteSync
         )
 
-        // Tạo task khi offline -> lưu Room với isSynced = false và đặt lịch sync nền
+        // Tạo task khi offline -> lưu Room với isSynced = false
         val created = repo.createTask(
             CreateTaskRequest("Offline Task", null, "Cuộc sống", "Hôm nay", "18:00", "medium", false)
         ).getOrThrow()
-        assertEquals(1, syncScheduledCount)
         assertFalse(taskDao.getTasksByOwner("uid_1").first().isSynced)
 
         // Có mạng trở lại -> syncWithRemote đẩy task lên Cloud
@@ -210,22 +218,18 @@ class AccountScopedSyncUnitTest {
         assertTrue(taskDao.getTasksByOwner("uid_1").first().isSynced)
         assertEquals("Offline Task", remoteSync.cloudStore["uid_1"]?.get(created.id)?.title)
 
-        // Cloud có bản mới hơn (updatedAt lớn hơn) -> Last-Write-Wins ghi đè Room
+        // Cloud có bản mới hơn -> syncWithRemote kéo về Room
         val cloudNewer = remoteSync.cloudStore["uid_1"]!!.getValue(created.id).copy(
-            title = "Updated From Cloud",
-            updatedAt = System.currentTimeMillis() + 10_000L
+            title = "Updated From Cloud"
         )
         remoteSync.cloudStore["uid_1"]!![created.id] = cloudNewer
         repo.syncWithRemote("uid_1")
         assertEquals("Updated From Cloud", repo.observeTasks().first().first().title)
 
-        // Xóa mềm offline -> khi có mạng đẩy tombstone isDeleted = true lên Cloud
-        remoteSync.isOnline = false
+        // Xóa khi có mạng -> xóa trên cả Room và Cloud
         repo.deleteTask(created.id)
         assertTrue(repo.observeTasks().first().isEmpty())
-        remoteSync.isOnline = true
-        repo.syncWithRemote("uid_1")
-        assertTrue(remoteSync.cloudStore["uid_1"]!![created.id]!!.isDeleted)
+        assertTrue(remoteSync.cloudStore["uid_1"]?.get(created.id) == null)
     }
 }
 

@@ -50,8 +50,6 @@ import com.example.bai02.data.repository.FakeTaskRepository
 import com.example.bai02.data.repository.TaskRepository
 import com.example.bai02.ui.components.CustomBottomBar
 import com.example.bai02.ui.components.TaskCardItem
-import com.example.bai02.ui.components.localizedGreetingText
-import com.example.bai02.ui.components.localizedName
 import com.example.bai02.ui.screens.notifications.NotificationContent
 import com.example.bai02.ui.screens.notifications.NotificationViewModel
 import com.example.bai02.ui.screens.settings.SettingsScreen
@@ -585,7 +583,6 @@ fun CategoryCardItem(
         Column(
             modifier = Modifier.padding(18.dp)
         ) {
-            val categoryName = category.localizedName()
             // Icon trong hộp vuông bo tròn
             val categoryName = localizedCategoryName(category)
             Box(

@@ -36,7 +36,7 @@ class TaskSyncWorker(
                 taskDao = db.taskDao(),
                 categoryDao = db.categoryDao(),
                 ownerIdProvider = { currentUser.uid },
-                remoteSync = FirestoreSyncDataSource()
+                firestoreSyncDataSource = FirestoreSyncDataSource()
             )
             repo.syncWithRemote(currentUser.uid)
             Result.success()

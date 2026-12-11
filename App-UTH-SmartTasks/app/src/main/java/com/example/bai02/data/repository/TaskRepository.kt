@@ -281,20 +281,6 @@ class OfflineFirstTaskRepository(
             return Result.success(observeTasks().first())
         }
 
-        if (remoteSync != null) {
-            return try {
-                syncWithRemote(ownerId)
-                Result.success(observeTasks().first())
-            } catch (e: Exception) {
-                onScheduleBackgroundSync()
-                if (localEntities.isNotEmpty()) {
-                    Result.success(observeTasks().first())
-                } else {
-                    Result.failure(e)
-                }
-            }
-        }
-
         return try {
             val dtoList = apiService.getTasks(status = status, delay = delay)
             val remoteTasks = dtoList.map { it.toDomainTask() }
@@ -306,8 +292,7 @@ class OfflineFirstTaskRepository(
                         ownerId = ownerId,
                         deadlineMillis = deadline,
                         reminderTimeMillis = DeadlineCalculator.calculateReminderTimeMillis(deadline),
-                        isSynced = true,
-                        ownerId = ownerId
+                        isSynced = true
                     )
                 }
                 taskDao.upsertTasks(seeded)
@@ -321,8 +306,7 @@ class OfflineFirstTaskRepository(
                             ownerId = ownerId,
                             deadlineMillis = deadline,
                             reminderTimeMillis = DeadlineCalculator.calculateReminderTimeMillis(deadline),
-                            isSynced = true,
-                            ownerId = ownerId
+                            isSynced = true
                         )
                     }
                 if (newOnly.isNotEmpty()) {
@@ -344,31 +328,34 @@ class OfflineFirstTaskRepository(
      * Đồng bộ 2 chiều cho [ownerId]: đẩy các bản ghi `isSynced = false` lên Firestore
      * và kéo dữ liệu mới nhất từ Firestore về Room theo nguyên tắc Last-Write-Wins (`updatedAt`).
      */
-    suspend fun syncWithRemote(ownerId: String = ownerIdProvider()) {
-        val syncSource = remoteSync ?: return
+    suspend fun syncWithRemote(ownerId: String = currentOwnerId()) {
+        val syncSource = firestoreSyncDataSource ?: return
 
         // 1. Đẩy toàn bộ thay đổi chưa đồng bộ (tạo/sửa/xóa mềm) lên Cloud
         val pending = taskDao.getPendingSyncTasks(ownerId)
         for (entity in pending) {
-            syncSource.pushTask(ownerId, entity)
+            if (entity.isDeleted) {
+                syncSource.deleteTask(ownerId, entity.id)
+            } else {
+                syncSource.upsertTask(ownerId, entity.toDomain())
+            }
             taskDao.upsertTask(entity.copy(isSynced = true))
         }
 
-        // 2. Kéo dữ liệu từ Cloud và hòa giải xung đột theo updatedAt (Last-Write-Wins)
-        val remoteEntities = syncSource.pullTasks(ownerId)
+        // 2. Kéo dữ liệu mới nhất từ Cloud về Room
+        val remoteTasks = syncSource.fetchTasks(ownerId)
         val localById = taskDao.getTasksByOwner(ownerId).associateBy { it.id }
-
-        val toUpsert = mutableListOf<TaskEntity>()
-        for (remote in remoteEntities) {
-            val local = localById[remote.id]
-            if (local == null) {
-                if (!remote.isDeleted) {
-                    toUpsert.add(remote.copy(ownerId = ownerId, isSynced = true))
-                }
-            } else if (remote.updatedAt > local.updatedAt) {
-                toUpsert.add(remote.copy(ownerId = ownerId, isSynced = true))
+        val toUpsert = remoteTasks
+            .filter { remote -> localById[remote.id]?.isDeleted != true }
+            .map { remote ->
+                val deadline = DeadlineCalculator.calculateDeadlineMillis(remote.date, remote.time)
+                remote.toEntity(
+                    ownerId = ownerId,
+                    deadlineMillis = deadline,
+                    reminderTimeMillis = DeadlineCalculator.calculateReminderTimeMillis(deadline),
+                    isSynced = true
+                )
             }
-        }
 
         if (toUpsert.isNotEmpty()) {
             taskDao.upsertTasks(toUpsert)
@@ -400,8 +387,7 @@ class OfflineFirstTaskRepository(
                     ownerId = ownerId,
                     deadlineMillis = deadline,
                     reminderTimeMillis = DeadlineCalculator.calculateReminderTimeMillis(deadline),
-                    isSynced = true,
-                    ownerId = ownerId
+                    isSynced = true
                 )
             )
             Result.success(fromDto)
@@ -436,7 +422,6 @@ class OfflineFirstTaskRepository(
                 deadlineMillis = deadlineMillis,
                 reminderTimeMillis = reminderTimeMillis,
                 isSynced = false,
-                ownerId = ownerId,
                 isDeleted = false
             )
             taskDao.upsertTask(entity)
@@ -455,7 +440,7 @@ class OfflineFirstTaskRepository(
                     }
                 }
             } catch (_: Exception) {
-                onScheduleBackgroundSync()
+                // Giữ bản ghi offline trong Room với isSynced = false
             }
 
             Result.success(createdTask)
@@ -507,7 +492,6 @@ class OfflineFirstTaskRepository(
                 reminderTimeMillis = currentEntity.reminderTimeMillis,
                 isSynced = false,
                 updatedAt = System.currentTimeMillis(),
-                ownerId = ownerId,
                 isDeleted = false
             )
             taskDao.upsertTask(updatedEntity)
@@ -523,7 +507,7 @@ class OfflineFirstTaskRepository(
                     taskDao.upsertTask(updatedEntity.copy(isSynced = true))
                 }
             } catch (_: Exception) {
-                onScheduleBackgroundSync()
+                // Giữ bản ghi offline trong Room với isSynced = false
             }
 
             Result.success(task)

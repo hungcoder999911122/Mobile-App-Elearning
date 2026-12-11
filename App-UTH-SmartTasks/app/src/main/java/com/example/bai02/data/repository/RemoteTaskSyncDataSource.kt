@@ -19,7 +19,7 @@ interface RemoteTaskSyncDataSource {
 /**
  * Triển khai đồng bộ với Cloud Firestore theo đường dẫn `users/{uid}/tasks/{taskId}`.
  */
-class FirestoreSyncDataSource(
+class FirestoreEntitySyncDataSource(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) : RemoteTaskSyncDataSource {
 
