@@ -52,6 +52,7 @@ import android.net.NetworkCapabilities
 
 @Composable
 fun LoginScreen(
+    authRepository: AuthRepository = remember { FirebaseAuthRepository() },
     onLoginSuccess: () -> Unit = {},
     onBackClick: () -> Unit = {},
     onGuestLogin: () -> Unit = {},
@@ -61,8 +62,6 @@ fun LoginScreen(
     // Lấy Context để hiển thị Toast thông báo
     val context = LocalContext.current
 
-    // Khởi tạo AuthRepository (OOP)
-    val authRepository: AuthRepository = remember { FirebaseAuthRepository() }
     // Biến trạng thái để xoay vòng tròn chờ nếu muốn
     var isLoading by remember { mutableStateOf(false) }
 

@@ -12,23 +12,16 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.bai02.data.local.AppDatabase
-import com.example.bai02.data.local.AppSessionManager
-import com.example.bai02.data.local.SettingsManager
+import com.example.bai02.data.local.SessionStorage
 import com.example.bai02.data.local.SettingsStorage
-import com.example.bai02.data.local.UserProfileManager
 import com.example.bai02.data.local.UserProfileStorage
 import com.example.bai02.data.repository.AuthRepository
-import com.example.bai02.data.repository.FirebaseAuthRepository
 import com.example.bai02.data.repository.NetworkTaskRepository
 import com.example.bai02.data.repository.NotificationRepository
-import com.example.bai02.data.repository.OfflineFirstTaskRepository
-import com.example.bai02.data.repository.RoomNotificationRepository
 import com.example.bai02.data.repository.TaskRepository
+import com.example.bai02.di.AppContainer
 import com.example.bai02.ui.screens.auth.LoginScreen
 import com.example.bai02.ui.screens.create.CreateTaskScreen
 import com.example.bai02.ui.screens.create.CreateTaskViewModel
@@ -41,7 +34,6 @@ import com.example.bai02.ui.screens.onboarding.MainOnboardingScreen
 import com.example.bai02.ui.screens.onboarding.StartScreen
 import com.example.bai02.ui.screens.profile.ProfileScreen
 import com.example.bai02.worker.NotificationScheduler
-import com.example.bai02.worker.WorkManagerNotificationScheduler
 import kotlinx.coroutines.delay
 
 // =========================================================================
@@ -117,51 +109,30 @@ internal fun resolveStartDestination(
 // =========================================================================
 @Composable
 fun AppNavigation(
+    appContainer: AppContainer,
     navViewModel: AppNavigationViewModel = viewModel(),
-    settingsManager: SettingsStorage? = null,
-    profileStorage: UserProfileStorage? = null,
-    taskRepository: TaskRepository? = null,
-    notificationRepository: NotificationRepository? = null,
-    notificationScheduler: NotificationScheduler? = null,
-    onSyncNotificationSchedules: suspend () -> Unit = {}
+    settingsManager: SettingsStorage = appContainer.settingsManager,
+    profileStorage: UserProfileStorage = appContainer.profileManager,
+    sessionManager: SessionStorage = appContainer.sessionManager,
+    taskRepository: TaskRepository = appContainer.taskRepository,
+    notificationRepository: NotificationRepository = appContainer.notificationRepository,
+    notificationScheduler: NotificationScheduler = appContainer.notificationScheduler,
+    authRepository: AuthRepository = appContainer.authRepository,
+    onSyncNotificationSchedules: suspend () -> Unit = appContainer::syncNotificationSchedules
 ) {
-    val context = LocalContext.current
-    val resolvedSettingsStorage = remember(context, settingsManager) {
-        settingsManager ?: SettingsManager(context.applicationContext)
-    }
-    val resolvedProfileStorage = remember(context, profileStorage) {
-        profileStorage ?: UserProfileManager(context.applicationContext)
-    }
-    val database = remember(context) {
-        AppDatabase.getInstance(context.applicationContext)
-    }
-    val resolvedTaskRepository = remember(database, taskRepository) {
-        taskRepository ?: OfflineFirstTaskRepository(
-            taskDao = database.taskDao(),
-            categoryDao = database.categoryDao()
-        )
-    }
-    val resolvedNotificationRepository = remember(database, notificationRepository) {
-        notificationRepository ?: RoomNotificationRepository(database.notificationDao())
-    }
-    val resolvedScheduler = remember(context, notificationScheduler) {
-        notificationScheduler ?: WorkManagerNotificationScheduler(context.applicationContext)
-    }
     val homeViewModel: HomeViewModel = viewModel(
         factory = HomeViewModel.Factory(
-            repository = resolvedTaskRepository,
-            profileStorage = resolvedProfileStorage,
-            notificationScheduler = resolvedScheduler,
-            settingsStorage = resolvedSettingsStorage
+            repository = taskRepository,
+            profileStorage = profileStorage,
+            notificationScheduler = notificationScheduler,
+            settingsStorage = settingsManager
         )
     )
     val notificationViewModel: NotificationViewModel = viewModel(
         factory = NotificationViewModel.Factory(
-            notificationRepository = resolvedNotificationRepository
+            notificationRepository = notificationRepository
         )
     )
-    val sessionManager = remember(context) { AppSessionManager(context) }
-    val authRepository: AuthRepository = remember { FirebaseAuthRepository() }
     val navigator = navViewModel.navigator
 
     // Xử lý nút Back vật lý của hệ điều hành Android
@@ -217,6 +188,7 @@ fun AppNavigation(
             // 3. Màn hình Đăng nhập (Login)
             AppScreen.Login -> {
                 LoginScreen(
+                    authRepository = authRepository,
                     showBackButton = navigator.canGoBack,
                     onLoginSuccess = {
                         sessionManager.setDemoSignedIn(true)
@@ -236,7 +208,7 @@ fun AppNavigation(
                 HomeScreen(
                     viewModel = homeViewModel,
                     notificationViewModel = notificationViewModel,
-                    settingsStorage = resolvedSettingsStorage,
+                    settingsStorage = settingsManager,
                     onSyncNotificationSchedules = onSyncNotificationSchedules,
                     onAddNewTaskClick = {
                         navigator.navigateTo(AppScreen.CreateTask)
@@ -254,9 +226,9 @@ fun AppNavigation(
             AppScreen.CreateTask -> {
                 val createTaskViewModel: CreateTaskViewModel = viewModel(
                     factory = CreateTaskViewModel.Factory(
-                        repository = resolvedTaskRepository,
-                        notificationScheduler = resolvedScheduler,
-                        settingsStorage = resolvedSettingsStorage
+                        repository = taskRepository,
+                        notificationScheduler = notificationScheduler,
+                        settingsStorage = settingsManager
                     )
                 )
                 CreateTaskScreen(
@@ -274,8 +246,8 @@ fun AppNavigation(
             // 6. Màn hình Hồ sơ cá nhân (Profile)
             AppScreen.Profile -> {
                 ProfileScreen(
-                    profileStorage = resolvedProfileStorage,
-                    taskRepository = resolvedTaskRepository,
+                    profileStorage = profileStorage,
+                    taskRepository = taskRepository,
                     onNavigateBackToSettings = {
                         navigator.popBackStack()
                     },
@@ -293,10 +265,10 @@ fun AppNavigation(
                 val detailViewModel: DetailViewModel = viewModel(
                     key = "detail_${screen.taskId}",
                     factory = DetailViewModel.Factory(
-                        repository = resolvedTaskRepository,
-                        profileStorage = resolvedProfileStorage,
-                        notificationScheduler = resolvedScheduler,
-                        settingsStorage = resolvedSettingsStorage
+                        repository = taskRepository,
+                        profileStorage = profileStorage,
+                        notificationScheduler = notificationScheduler,
+                        settingsStorage = settingsManager
                     )
                 )
                 DetailScreen(
