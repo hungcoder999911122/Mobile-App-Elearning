@@ -15,6 +15,7 @@ object RemoteConfigManager {
 
     // Tên biến khóa cấu hình trên Firebase Console
     const val KEY_BANNER_MESSAGE = "banner_message"
+    const val KEY_BANNER_MESSAGE_EN = "banner_message_en"
 
     fun init() {
         // 1. Cấu hình thời gian làm mới: Trong môi trường học tập/Debug, đặt = 0 giây
@@ -26,7 +27,8 @@ object RemoteConfigManager {
 
         // 2. Thiết lập giá trị mặc định dưới máy (đề phòng khi mất mạng)
         val defaultValues = mapOf(
-            KEY_BANNER_MESSAGE to "Bắt đầu từ việc nhỏ nhất nhé."
+            KEY_BANNER_MESSAGE to "Bắt đầu từ việc nhỏ nhất nhé.",
+            KEY_BANNER_MESSAGE_EN to ""
         )
         remoteConfig.setDefaultsAsync(defaultValues)
 
@@ -46,9 +48,22 @@ object RemoteConfigManager {
     }
 
     /**
-     * Lấy câu thông điệp mới nhất từ Firebase về hiển thị
+     * Lấy câu thông điệp mới nhất từ Firebase về hiển thị theo ngôn ngữ hiện tại.
      */
-    fun getBannerMessage(): String {
-        return remoteConfig.getString(KEY_BANNER_MESSAGE)
+    fun getBannerMessage(languageCode: String = "vi"): String {
+        val viMessage = remoteConfig.getString(KEY_BANNER_MESSAGE)
+            .ifBlank { "Bắt đầu từ việc nhỏ nhất nhé." }
+        if (languageCode.trim().lowercase() == "en") {
+            val enRemote = remoteConfig.getString(KEY_BANNER_MESSAGE_EN).trim()
+            if (enRemote.isNotEmpty()) return enRemote
+            return if (viMessage.contains("Mùa thi", ignoreCase = true) ||
+                viMessage.contains("SV UTH", ignoreCase = true)
+            ) {
+                "Exam season is here, UTH students keep going!"
+            } else {
+                "Start with the smallest task today."
+            }
+        }
+        return viMessage
     }
 }

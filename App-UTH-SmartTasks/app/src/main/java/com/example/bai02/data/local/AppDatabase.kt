@@ -24,7 +24,7 @@ import com.example.bai02.data.local.entity.TaskEntity
         CategoryEntity::class,
         NotificationEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(RoomConverters::class)
@@ -39,15 +39,27 @@ abstract class AppDatabase : RoomDatabase() {
 
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    "ALTER TABLE tasks ADD COLUMN ownerId TEXT NOT NULL DEFAULT '${TaskEntity.DEFAULT_GUEST_OWNER_ID}'"
-                )
-                db.execSQL(
-                    "ALTER TABLE tasks ADD COLUMN isDeleted INTEGER NOT NULL DEFAULT 0"
-                )
-                db.execSQL(
-                    "CREATE INDEX IF NOT EXISTS index_tasks_ownerId ON tasks(ownerId)"
-                )
+                db.execSQL("ALTER TABLE tasks ADD COLUMN ownerId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_tasks_ownerId ON tasks(ownerId)")
+            }
+        }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                var hasOwnerId = false
+                db.query("PRAGMA table_info(`tasks`)").use { cursor ->
+                    val nameIdx = cursor.getColumnIndex("name")
+                    while (cursor.moveToNext()) {
+                        if (nameIdx >= 0 && cursor.getString(nameIdx) == "ownerId") {
+                            hasOwnerId = true
+                            break
+                        }
+                    }
+                }
+                if (!hasOwnerId) {
+                    db.execSQL("ALTER TABLE `tasks` ADD COLUMN `ownerId` TEXT NOT NULL DEFAULT ''")
+                }
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_tasks_ownerId` ON `tasks` (`ownerId`)")
             }
         }
 
@@ -61,7 +73,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }

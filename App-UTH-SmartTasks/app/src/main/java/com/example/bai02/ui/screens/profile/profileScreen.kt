@@ -41,8 +41,8 @@ import com.example.bai02.data.model.UserStats
 import com.example.bai02.data.model.WeeklyActivity
 import com.example.bai02.data.repository.FakeProfileRepository
 import com.example.bai02.data.repository.ProfileRepository
-import com.example.bai02.ui.components.localizedDayLabel
-import com.example.bai02.ui.components.localizedFullName
+import com.example.bai02.ui.components.localizedGuestDisplayName
+import com.example.bai02.ui.components.localizedWeekdayLabel
 
 /**
  * =========================================================================
@@ -189,11 +189,13 @@ fun ProfileScreenContent(
                             throw RuntimeException("Test Crashlytics thành công từ UTH Todo!")
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF1F5F9))
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     ) {
                         Text(
-                            text = "⚠️ Thử nghiệm Crashlytics (Gây sập app)",
-                            color = Color.DarkGray,
+                            text = "⚠️ ${stringResource(R.string.profile_crashlytics_test)}",
                             fontSize = 13.sp
                         )
                     }
@@ -336,7 +338,7 @@ fun ProfileHeaderSection(
 
         // Tên người dùng
         Text(
-            text = user.localizedFullName(),
+            text = localizedGuestDisplayName(user),
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
@@ -527,7 +529,7 @@ fun DayBarItem(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = day.localizedDayLabel(),
+            text = localizedWeekdayLabel(day.dayLabel),
             fontSize = 11.sp,
             fontWeight = if (day.isCurrentDay) FontWeight.Bold else FontWeight.Normal,
             color = if (day.isCurrentDay) {

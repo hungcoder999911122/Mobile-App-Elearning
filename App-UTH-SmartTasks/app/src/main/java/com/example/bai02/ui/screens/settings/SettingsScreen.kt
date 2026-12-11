@@ -31,6 +31,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -80,6 +81,10 @@ fun SettingsScreen(
         )
     )
     val uiState by settingsViewModel.uiState.collectAsState()
+
+    LaunchedEffect(userInitials) {
+        settingsViewModel.updateUserInitials(userInitials)
+    }
 
     SettingsScreenContent(
         uiState = uiState,

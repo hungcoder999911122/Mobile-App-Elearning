@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.bai02.data.local.SettingsStorage
 import com.example.bai02.data.local.UserProfileStorage
+import com.example.bai02.data.model.DateTextFormatter
 import com.example.bai02.data.model.HomeTab
 import com.example.bai02.data.model.HomeUiState
 import com.example.bai02.data.model.TaskFilterType
@@ -41,6 +42,17 @@ class HomeViewModel(
         observeRoomData()
         fetchTasks()
         observeUserProfile()
+        observeDateText()
+    }
+
+    private fun observeDateText() {
+        val storage = settingsStorage ?: return
+        viewModelScope.launch {
+            storage.settingsFlow.collect { settings ->
+                val formatted = DateTextFormatter.formatToday(settings.languageCode)
+                _uiState.update { it.copy(dateText = formatted) }
+            }
+        }
     }
 
     private fun observeRoomData() {

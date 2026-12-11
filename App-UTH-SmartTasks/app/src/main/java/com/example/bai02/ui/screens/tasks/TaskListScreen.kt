@@ -28,6 +28,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import com.example.bai02.ui.components.localizedCategoryName
+import com.example.bai02.ui.components.localizedCategoryTagColors
+import com.example.bai02.ui.components.localizedFilterLabel
+import com.example.bai02.ui.components.localizedTaskDateTime
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -328,7 +332,7 @@ fun TaskFilterChips(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = filter.localizedLabel(),
+                    text = localizedFilterLabel(filter),
                     fontSize = 13.sp,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (isSelected) {
@@ -417,18 +421,19 @@ fun TaskListItemCard(
                 // Chỉ hiển thị tag danh mục và giờ khi việc chưa hoàn thành (hoặc tùy chọn hiển thị cả 2)
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    val (tagBgColor, tagTextColor) = localizedCategoryTagColors(task.category)
                     // Tag phân loại (Học tập / Cuộc sống)
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(task.category.tagBgColor)
+                            .background(tagBgColor)
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            text = task.category.localizedName(),
+                            text = localizedCategoryName(task.category),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = task.category.tagTextColor
+                            color = tagTextColor
                         )
                     }
 
@@ -436,7 +441,7 @@ fun TaskListItemCard(
 
                     // Ngày & Giờ thực hiện
                     Text(
-                        text = task.localizedFormattedDateTime(),
+                        text = localizedTaskDateTime(task.date, task.time),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

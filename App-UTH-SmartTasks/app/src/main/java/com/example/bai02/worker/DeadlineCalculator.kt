@@ -36,17 +36,20 @@ object DeadlineCalculator {
         val normalizedDate = dateText?.trim().orEmpty()
         when {
             normalizedDate.isEmpty() ||
+                normalizedDate.equals("today", ignoreCase = true) ||
                 normalizedDate.equals("Hôm nay", ignoreCase = true) ||
                 normalizedDate.equals("Today", ignoreCase = true) -> {
                 // Giữ nguyên ngày hiện tại
             }
 
-            normalizedDate.equals("Ngày mai", ignoreCase = true) ||
+            normalizedDate.equals("tomorrow", ignoreCase = true) ||
+                normalizedDate.equals("Ngày mai", ignoreCase = true) ||
                 normalizedDate.equals("Tomorrow", ignoreCase = true) -> {
                 cal.add(Calendar.DAY_OF_MONTH, 1)
             }
 
-            normalizedDate.equals("Tuần này", ignoreCase = true) ||
+            normalizedDate.equals("this_week", ignoreCase = true) ||
+                normalizedDate.equals("Tuần này", ignoreCase = true) ||
                 normalizedDate.equals("This week", ignoreCase = true) -> {
                 // Chọn Chủ Nhật cuối tuần hiện tại (hoặc giữ nguyên nếu hôm nay đã là Chủ Nhật)
                 val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)

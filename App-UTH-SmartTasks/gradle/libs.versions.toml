@@ -16,6 +16,8 @@ firebaseCrashlyticsPlugin = "3.0.3"
 firebaseCrashlytics = "19.4.1"
 firebaseConfig = "22.1.0"
 firebaseFirestore = "25.1.3"
+credentials = "1.5.0"
+googleid = "1.1.1"
 retrofit = "2.11.0"
 okhttpLogging = "4.12.0"
 ksp = "2.2.10-2.0.2"
@@ -46,6 +48,9 @@ firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging
 firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics", version.ref = "firebaseCrashlytics" }
 firebase-config = { group = "com.google.firebase", name = "firebase-config", version.ref = "firebaseConfig" }
 firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore", version.ref = "firebaseFirestore" }
+androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
+androidx-credentials-play-services-auth = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" }
+googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleid" }
 
 # Networking & Serialization
 retrofit-core = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }

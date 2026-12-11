@@ -94,9 +94,14 @@ class MainActivity : AppCompatActivity() {
                     LocaleHelper.applyLocale(appSettings.languageCode)
                 }
 
+                val baseContext = LocalContext.current
+                val localizedContext = remember(baseContext, appSettings.languageCode) {
+                    LocaleHelper.createLocalizedContext(baseContext, appSettings.languageCode)
+                }
+
                 CompositionLocalProvider(
                     LocalContext provides localizedContext,
-                    LocalConfiguration provides localizedConfig
+                    LocalConfiguration provides localizedContext.resources.configuration
                 ) {
                     Bai01Theme(
                         themeMode = appSettings.themeMode,

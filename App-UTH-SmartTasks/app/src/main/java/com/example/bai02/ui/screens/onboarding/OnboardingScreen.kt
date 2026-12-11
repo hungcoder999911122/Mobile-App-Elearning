@@ -21,22 +21,22 @@ fun MainOnboardingScreen(
     val onboardingPages = listOf(
         OnboardingPage(
             id = 1,
-            title = stringResource(R.string.onboarding_1_title),
-            description = stringResource(R.string.onboarding_1_desc),
+            title = stringResource(R.string.onboarding_page1_title),
+            description = stringResource(R.string.onboarding_page1_desc),
             image = R.drawable.ic_container,
-            buttonText = stringResource(R.string.onboarding_continue)
+            buttonText = stringResource(R.string.onboarding_next)
         ),
         OnboardingPage(
             id = 2,
-            title = stringResource(R.string.onboarding_2_title),
-            description = stringResource(R.string.onboarding_2_desc),
+            title = stringResource(R.string.onboarding_page2_title),
+            description = stringResource(R.string.onboarding_page2_desc),
             image = R.drawable.ic_container_1,
-            buttonText = stringResource(R.string.onboarding_continue)
+            buttonText = stringResource(R.string.onboarding_next)
         ),
         OnboardingPage(
             id = 3,
-            title = stringResource(R.string.onboarding_3_title),
-            description = stringResource(R.string.onboarding_3_desc),
+            title = stringResource(R.string.onboarding_page3_title),
+            description = stringResource(R.string.onboarding_page3_desc),
             image = R.drawable.ic_container_2,
             buttonText = stringResource(R.string.onboarding_start_now)
         )

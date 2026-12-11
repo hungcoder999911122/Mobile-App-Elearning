@@ -14,10 +14,10 @@ enum class TaskPriority(val label: String, val apiValue: String) {
 /**
  * Các lựa chọn ngày nhanh trên màn hình Tạo công việc.
  */
-enum class TaskDateOption(val label: String) {
-    TODAY("Hôm nay"),
-    TOMORROW("Ngày mai"),
-    THIS_WEEK("Tuần này")
+enum class TaskDateOption(val label: String, val key: String) {
+    TODAY("Hôm nay", "today"),
+    TOMORROW("Ngày mai", "tomorrow"),
+    THIS_WEEK("Tuần này", "this_week")
 }
 
 
