@@ -96,7 +96,7 @@ fun TaskCardItem(
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            text = task.category.name,
+                            text = task.category.localizedName(),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = task.category.tagTextColor
@@ -106,7 +106,7 @@ fun TaskCardItem(
                     Spacer(modifier = Modifier.width(8.dp))
 
                     Text(
-                        text = task.formattedDateTime,
+                        text = task.localizedFormattedDateTime(),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

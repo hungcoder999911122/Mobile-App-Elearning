@@ -33,13 +33,26 @@ import java.util.Calendar
 private class FakeTaskDao : TaskDao {
     private val items = MutableStateFlow<List<TaskEntity>>(emptyList())
 
-    override fun observeAllTasks(): Flow<List<TaskEntity>> = items
+    override fun observeAllTasks(): Flow<List<TaskEntity>> =
+        items.map { list -> list.filterNot { it.isDeleted } }
+
+    override fun observeTasksByOwner(ownerId: String): Flow<List<TaskEntity>> =
+        items.map { list -> list.filter { it.ownerId == ownerId && !it.isDeleted } }
 
     override fun observeTaskById(taskId: String): Flow<TaskEntity?> =
-        items.map { list -> list.firstOrNull { it.id == taskId } }
+        items.map { list -> list.firstOrNull { it.id == taskId && !it.isDeleted } }
+
+    override fun observeTaskByIdForOwner(taskId: String, ownerId: String): Flow<TaskEntity?> =
+        items.map { list -> list.firstOrNull { it.id == taskId && it.ownerId == ownerId && !it.isDeleted } }
 
     override fun observeTasksByCategory(categoryId: String): Flow<List<TaskEntity>> =
-        items.map { list -> list.filter { it.categoryId == categoryId } }
+        items.map { list -> list.filter { it.categoryId == categoryId && !it.isDeleted } }
+
+    override suspend fun getTasksByOwner(ownerId: String): List<TaskEntity> =
+        items.value.filter { it.ownerId == ownerId }
+
+    override suspend fun getPendingSyncTasks(ownerId: String): List<TaskEntity> =
+        items.value.filter { it.ownerId == ownerId && !it.isSynced }
 
     override suspend fun upsertTask(task: TaskEntity) {
         val current = items.value.toMutableList()
@@ -57,6 +70,15 @@ private class FakeTaskDao : TaskDao {
         val idx = current.indexOfFirst { it.id == taskId }
         if (idx >= 0) {
             current[idx] = current[idx].copy(isCompleted = isCompleted, isSynced = false, updatedAt = updatedAt)
+            items.value = current
+        }
+    }
+
+    override suspend fun markSoftDeleted(taskId: String, ownerId: String, updatedAt: Long) {
+        val current = items.value.toMutableList()
+        val idx = current.indexOfFirst { it.id == taskId && it.ownerId == ownerId }
+        if (idx >= 0) {
+            current[idx] = current[idx].copy(isDeleted = true, isSynced = false, updatedAt = updatedAt)
             items.value = current
         }
     }

@@ -38,6 +38,9 @@ import com.example.bai02.R
 import com.example.bai02.data.model.HomeUiState
 import com.example.bai02.data.model.Task
 import com.example.bai02.data.model.TaskFilterType
+import com.example.bai02.ui.components.localizedFormattedDateTime
+import com.example.bai02.ui.components.localizedLabel
+import com.example.bai02.ui.components.localizedName
 import kotlinx.coroutines.delay
 
 /**
@@ -325,7 +328,7 @@ fun TaskFilterChips(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = filter.label,
+                    text = filter.localizedLabel(),
                     fontSize = 13.sp,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (isSelected) {
@@ -422,7 +425,7 @@ fun TaskListItemCard(
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            text = task.category.name,
+                            text = task.category.localizedName(),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = task.category.tagTextColor
@@ -433,7 +436,7 @@ fun TaskListItemCard(
 
                     // Ngày & Giờ thực hiện
                     Text(
-                        text = task.formattedDateTime,
+                        text = task.localizedFormattedDateTime(),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

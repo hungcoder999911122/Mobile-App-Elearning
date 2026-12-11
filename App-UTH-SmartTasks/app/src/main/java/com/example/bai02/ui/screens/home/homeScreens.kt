@@ -48,6 +48,8 @@ import com.example.bai02.data.repository.FakeTaskRepository
 import com.example.bai02.data.repository.TaskRepository
 import com.example.bai02.ui.components.CustomBottomBar
 import com.example.bai02.ui.components.TaskCardItem
+import com.example.bai02.ui.components.localizedGreetingText
+import com.example.bai02.ui.components.localizedName
 import com.example.bai02.ui.screens.notifications.NotificationContent
 import com.example.bai02.ui.screens.notifications.NotificationViewModel
 import com.example.bai02.ui.screens.settings.SettingsScreen
@@ -148,6 +150,7 @@ fun HomeScreenContent(
         onToggleTask(taskId)
     }
 
+    val homeTitle = stringResource(R.string.nav_home)
     Box(modifier = modifier.fillMaxSize()) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
@@ -162,6 +165,7 @@ fun HomeScreenContent(
         ) { paddingValues ->
             when (uiState.selectedTab) {
                 HomeTab.TASKS -> {
+                    val tasksTabTitle = stringResource(R.string.nav_tasks)
                     // Hiển thị màn hình Danh sách khi người dùng chọn tab TASKS ("Danh sách")
                     TaskListContent(
                         uiState = uiState,
@@ -169,7 +173,7 @@ fun HomeScreenContent(
                         onToggleTask = handleToggleTask,
                         onSearchQueryChange = onSearchQueryChange,
                         onSelectFilter = onSelectFilter,
-                        onTaskClick = { taskId -> onTaskClick(taskId, "Danh sách") },
+                        onTaskClick = { taskId -> onTaskClick(taskId, tasksTabTitle) },
                         onRetryClick = onRetryClick
                     )
                 }
@@ -313,7 +317,7 @@ fun HomeScreenContent(
                                     TaskCardItem(
                                         task = task,
                                         onToggleComplete = { handleToggleTask(task.id) },
-                                        onTaskClick = { onTaskClick(task.id, "Trang chủ") }
+                                        onTaskClick = { onTaskClick(task.id, homeTitle) }
                                     )
                                     Spacer(modifier = Modifier.height(12.dp))
                                 }
@@ -420,7 +424,7 @@ fun TopHeaderSection(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = user.greetingText,
+                    text = user.localizedGreetingText(),
                     color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
@@ -573,6 +577,7 @@ fun CategoryCardItem(
         Column(
             modifier = Modifier.padding(18.dp)
         ) {
+            val categoryName = category.localizedName()
             // Icon trong hộp vuông bo tròn
             Box(
                 modifier = Modifier
@@ -583,7 +588,7 @@ fun CategoryCardItem(
             ) {
                 Icon(
                     imageVector = category.icon,
-                    contentDescription = category.name,
+                    contentDescription = categoryName,
                     tint = category.iconColor,
                     modifier = Modifier.size(22.dp)
                 )
@@ -592,7 +597,7 @@ fun CategoryCardItem(
             Spacer(modifier = Modifier.height(14.dp))
 
             Text(
-                text = category.name,
+                text = categoryName,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,

@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -44,9 +45,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.bai02.R
 import com.example.bai02.data.model.DetailUiState
 import com.example.bai02.data.model.Subtask
 import com.example.bai02.data.model.Task
+import com.example.bai02.ui.components.localizedFormattedDateTime
+import com.example.bai02.ui.components.localizedName
+import com.example.bai02.ui.components.localizedPriorityText
+import com.example.bai02.ui.components.localizedRemindText
 import kotlinx.coroutines.delay
 
 /**
@@ -127,7 +133,7 @@ fun DetailScreen(
                                 .padding(24.dp)
                         ) {
                             Text(
-                                text = "Lỗi tải thông tin chi tiết!",
+                                text = stringResource(R.string.detail_error_title),
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFFD32F2F),
                                 fontSize = 16.sp
@@ -143,7 +149,7 @@ fun DetailScreen(
                                 onClick = { viewModel.loadTask(taskId) },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2F69FE))
                             ) {
-                                Text("Thử lại")
+                                Text(stringResource(R.string.common_retry))
                             }
                         }
                     }
@@ -227,7 +233,7 @@ fun DetailScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Tuyệt, đã xong một việc!",
+                    text = stringResource(R.string.home_task_completed_toast),
                     color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
@@ -243,14 +249,14 @@ fun DetailScreen(
                 onDismissRequest = { showDeleteConfirmDialog = false },
                 title = {
                     Text(
-                        text = "Xóa công việc",
+                        text = stringResource(R.string.detail_delete_dialog_title),
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp
                     )
                 },
                 text = {
                     Text(
-                        text = "Bạn có chắc chắn muốn xóa công việc này không? Thao tác này không thể hoàn tác.",
+                        text = stringResource(R.string.detail_delete_dialog_message),
                         fontSize = 14.sp,
                         color = Color(0xFF475569)
                     )
@@ -266,7 +272,7 @@ fun DetailScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Xóa", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.common_delete), fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
@@ -274,7 +280,7 @@ fun DetailScreen(
                         onClick = { showDeleteConfirmDialog = false },
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Hủy")
+                        Text(stringResource(R.string.common_cancel))
                     }
                 },
                 containerColor = Color.White,
@@ -290,7 +296,7 @@ fun DetailScreen(
                 onDismissRequest = { showAddSubtaskDialog = false },
                 title = {
                     Text(
-                        text = "Thêm việc nhỏ",
+                        text = stringResource(R.string.detail_add_subtask_title),
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp
                     )
@@ -299,7 +305,7 @@ fun DetailScreen(
                     OutlinedTextField(
                         value = newSubtaskTitle,
                         onValueChange = { newSubtaskTitle = it },
-                        placeholder = { Text("Nhập tên việc nhỏ...") },
+                        placeholder = { Text(stringResource(R.string.detail_add_subtask_placeholder)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
@@ -317,7 +323,7 @@ fun DetailScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2F69FE)),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Thêm", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.common_add), fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
@@ -325,7 +331,7 @@ fun DetailScreen(
                         onClick = { showAddSubtaskDialog = false },
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Hủy")
+                        Text(stringResource(R.string.common_cancel))
                     }
                 },
                 containerColor = Color.White,
@@ -454,7 +460,7 @@ fun DetailTopHeader(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                contentDescription = "Quay lại",
+                contentDescription = stringResource(R.string.common_back),
                 tint = Color(0xFF2F69FE),
                 modifier = Modifier.size(24.dp)
             )
@@ -469,7 +475,7 @@ fun DetailTopHeader(
 
         // Nút Sửa
         Text(
-            text = "Sửa",
+            text = stringResource(R.string.profile_edit),
             color = Color(0xFF2F69FE),
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
@@ -498,7 +504,7 @@ fun DetailBadgesSection(task: Task) {
                 .padding(horizontal = 10.dp, vertical = 5.dp)
         ) {
             Text(
-                text = task.category.name,
+                text = task.category.localizedName(),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = task.category.tagTextColor
@@ -513,7 +519,7 @@ fun DetailBadgesSection(task: Task) {
                 .padding(horizontal = 10.dp, vertical = 5.dp)
         ) {
             Text(
-                text = task.priorityText,
+                text = task.localizedPriorityText(),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color(0xFF475569)
@@ -529,7 +535,7 @@ fun DetailBadgesSection(task: Task) {
                     .padding(horizontal = 10.dp, vertical = 5.dp)
             ) {
                 Text(
-                    text = "Đã xong",
+                    text = stringResource(R.string.detail_status_done),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF16A34A)
@@ -558,19 +564,19 @@ fun DetailScheduleCard(task: Task) {
             ) {
                 Icon(
                     imageVector = Icons.Outlined.CalendarToday,
-                    contentDescription = "Hạn chót",
+                    contentDescription = stringResource(R.string.detail_deadline),
                     tint = Color(0xFF94A3B8),
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "Hạn chót",
+                    text = stringResource(R.string.detail_deadline),
                     fontSize = 14.sp,
                     color = Color(0xFF64748B)
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = task.formattedDateTime,
+                    text = task.localizedFormattedDateTime(),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF1E293B)
@@ -588,19 +594,19 @@ fun DetailScheduleCard(task: Task) {
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Notifications,
-                    contentDescription = "Nhắc nhở",
+                    contentDescription = stringResource(R.string.detail_reminder),
                     tint = Color(0xFF94A3B8),
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "Nhắc nhở",
+                    text = stringResource(R.string.detail_reminder),
                     fontSize = 14.sp,
                     color = Color(0xFF64748B)
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = task.remindText,
+                    text = task.localizedRemindText(),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF1E293B)
@@ -617,7 +623,7 @@ fun DetailScheduleCard(task: Task) {
 fun DetailNoteSection(note: String?) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = "Ghi chú",
+            text = stringResource(R.string.detail_note),
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             color = Color(0xFF64748B)
@@ -633,7 +639,7 @@ fun DetailNoteSection(note: String?) {
         ) {
             Box(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = if (!note.isNullOrBlank()) note else "Không có ghi chú.",
+                    text = if (!note.isNullOrBlank()) note else stringResource(R.string.detail_no_note),
                     fontSize = 14.sp,
                     color = if (!note.isNullOrBlank()) Color(0xFF1E293B) else Color(0xFF94A3B8),
                     lineHeight = 22.sp
@@ -665,7 +671,7 @@ fun DetailSubtasksSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Việc nhỏ",
+                text = stringResource(R.string.detail_subtasks),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF1E293B)
@@ -727,19 +733,19 @@ fun DetailSubtasksSection(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
-                        contentDescription = "Thêm việc nhỏ",
+                        contentDescription = stringResource(R.string.detail_add_subtask),
                         tint = Color(0xFF2F69FE),
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "Thêm việc nhỏ",
+                        text = stringResource(R.string.detail_add_subtask),
                         fontSize = 14.sp,
                         color = Color(0xFF64748B),
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = "Thêm",
+                        text = stringResource(R.string.common_add),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF2F69FE)
@@ -791,7 +797,7 @@ fun DetailSubtaskItemRow(
             if (subtask.isCompleted) {
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = "Đã xong",
+                    contentDescription = stringResource(R.string.detail_status_done),
                     tint = Color.White,
                     modifier = Modifier.size(16.dp)
                 )
@@ -831,7 +837,7 @@ fun DetailSubtaskItemRow(
 
             // Nút "Lưu" màu xanh
             Text(
-                text = "Lưu",
+                text = stringResource(R.string.common_save),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color(0xFF2F69FE),
@@ -867,7 +873,7 @@ fun DetailSubtaskItemRow(
             ) {
                 Icon(
                     imageVector = Icons.Default.Edit,
-                    contentDescription = "Sửa việc nhỏ",
+                    contentDescription = stringResource(R.string.detail_subtask_edit_desc),
                     tint = Color(0xFF64748B),
                     modifier = Modifier.size(17.dp)
                 )
@@ -880,7 +886,7 @@ fun DetailSubtaskItemRow(
             ) {
                 Icon(
                     imageVector = Icons.Default.Delete,
-                    contentDescription = "Xóa việc nhỏ",
+                    contentDescription = stringResource(R.string.detail_subtask_delete_desc),
                     tint = Color(0xFFEF4444),
                     modifier = Modifier.size(17.dp)
                 )
@@ -914,7 +920,7 @@ fun DetailActionButtons(
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2F69FE))
             ) {
                 Text(
-                    text = "Đánh dấu hoàn thành",
+                    text = stringResource(R.string.detail_mark_done),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
@@ -932,7 +938,7 @@ fun DetailActionButtons(
                 border = BorderStroke(1.dp, Color(0xFFE2E8F0))
             ) {
                 Text(
-                    text = "Đánh dấu chưa xong",
+                    text = stringResource(R.string.detail_mark_undone),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B)
@@ -948,7 +954,7 @@ fun DetailActionButtons(
             modifier = Modifier.padding(horizontal = 8.dp)
         ) {
             Text(
-                text = "Xóa công việc",
+                text = stringResource(R.string.detail_delete_task),
                 color = Color(0xFFEF4444),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold

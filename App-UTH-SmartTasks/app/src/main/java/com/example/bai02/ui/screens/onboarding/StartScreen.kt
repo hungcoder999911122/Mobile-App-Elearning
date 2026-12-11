@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.Font
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.bai02.BuildConfig
 import com.example.bai02.R
 
 val BeVietnamPro = FontFamily(
@@ -94,7 +96,7 @@ fun StartScreen() {
 
 //          1.3 Dòng slogan phía dưới
             Text(
-                text = "Việc học, việc nhà - gọn gàng mỗi ngày",
+                text = stringResource(R.string.start_slogan),
                 color = Color.White.copy(alpha = 0.8f),
                 fontSize = 14.sp
             )
@@ -121,7 +123,7 @@ fun StartScreen() {
 
 //          2.2 Phiên bản ứng dụng
                 Text(
-                    text = "Phiên bản 2.1.0",
+                    text = stringResource(R.string.start_version, BuildConfig.VERSION_NAME),
                     color = Color.White.copy(alpha = 0.6f),
                     fontSize = 12.sp,
                     fontFamily = BeVietnamPro,

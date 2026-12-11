@@ -30,8 +30,10 @@
     <string name="settings_section_general">GENERAL</string>
     <string name="settings_language_label">Language</string>
     <string name="settings_language_picker_title">Choose language</string>
+    <string name="language_vietnamese">Vietnamese</string>
+    <string name="language_english">English</string>
     <string name="settings_about_label">About UTH Todo</string>
-    <string name="settings_about_version">Version 1.0</string>
+    <string name="settings_about_version">Version %1$s</string>
 
     <!-- Home & Tasks -->
     <string name="home_today_progress">Today\'s progress</string>
@@ -86,4 +88,102 @@
     <string name="profile_edit_email">Email</string>
     <string name="common_save">Save</string>
     <string name="common_cancel">Cancel</string>
+    <string name="common_done">Done</string>
+    <string name="common_back">Back</string>
+    <string name="common_add">Add</string>
+    <string name="common_delete">Delete</string>
+
+    <!-- Start & Onboarding -->
+    <string name="start_slogan">Study and home life - organized every day</string>
+    <string name="start_version">Version %1$s</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_start_now">Get started</string>
+    <string name="onboarding_1_title">Everything, neatly in one place</string>
+    <string name="onboarding_1_desc">Track homework, chores, and schedules. Never forget a task.</string>
+    <string name="onboarding_2_title">Split into Study and Life</string>
+    <string name="onboarding_2_desc">Every task has its own group so you know what to focus on today.</string>
+    <string name="onboarding_3_title">Timely reminders</string>
+    <string name="onboarding_3_desc">Enable notifications so UTH Todo reminds you before deadlines.</string>
+
+    <!-- Login Screen -->
+    <string name="login_welcome_title">Welcome to UTH Todo</string>
+    <string name="login_welcome_subtitle">Sign in to save your tasks and sync across all your devices.</string>
+    <string name="login_feature_backup">Automatic backup, never lose your data</string>
+    <string name="login_feature_devices">Sync seamlessly across your Android devices</string>
+    <string name="login_google_button">Continue with Google</string>
+    <string name="login_or">or</string>
+    <string name="login_guest_button">Try without an account</string>
+    <string name="login_processing">Processing...</string>
+    <string name="login_terms_prefix">By continuing, you agree to the </string>
+    <string name="login_terms_of_use">Terms of Use</string>
+    <string name="login_terms_and"> and </string>
+    <string name="login_privacy_policy">Privacy Policy</string>
+    <string name="login_terms_suffix"> of UTH Todo.</string>
+    <string name="login_error_no_network">Sign in failed: No internet connection!</string>
+    <string name="login_google_success">Signed in with Google! Welcome Minh Anh</string>
+    <string name="login_guest_success">Signed in! Welcome %1$s</string>
+    <string name="login_failed">Sign in failed: %1$s</string>
+
+    <!-- Create Task Screen -->
+    <string name="create_task_title">New Task</string>
+    <string name="create_task_saving">Saving...</string>
+    <string name="create_task_save_button">Save task</string>
+    <string name="create_task_name_label">Task title</string>
+    <string name="create_task_name_placeholder">Example: Review Chapter 4 – Algorithms</string>
+    <string name="create_task_name_error">Please enter a task title</string>
+    <string name="create_task_note_label">Notes</string>
+    <string name="create_task_note_placeholder">Add notes (optional)</string>
+    <string name="create_task_group_label">Group</string>
+    <string name="create_task_date_label">Date</string>
+    <string name="create_task_time_label">Time</string>
+    <string name="create_task_time_desc">Due time</string>
+    <string name="create_task_remind_label">Remind me</string>
+    <string name="create_task_remind_subtitle">15 min before</string>
+    <string name="create_task_priority_label">Priority</string>
+    <string name="create_task_pick_time_title">Select time</string>
+
+    <!-- Detail Screen -->
+    <string name="detail_error_title">Failed to load task details!</string>
+    <string name="detail_status_done">Done</string>
+    <string name="detail_deadline">Deadline</string>
+    <string name="detail_reminder">Reminder</string>
+    <string name="detail_note">Notes</string>
+    <string name="detail_no_note">No notes.</string>
+    <string name="detail_subtasks">Subtasks</string>
+    <string name="detail_add_subtask">Add subtask</string>
+    <string name="detail_add_subtask_title">Add subtask</string>
+    <string name="detail_add_subtask_placeholder">Enter subtask title...</string>
+    <string name="detail_subtask_edit_desc">Edit subtask</string>
+    <string name="detail_subtask_delete_desc">Delete subtask</string>
+    <string name="detail_mark_done">Mark as completed</string>
+    <string name="detail_mark_undone">Mark as incomplete</string>
+    <string name="detail_delete_task">Delete task</string>
+    <string name="detail_delete_dialog_title">Delete task</string>
+    <string name="detail_delete_dialog_message">Are you sure you want to delete this task? This action cannot be undone.</string>
+
+    <!-- Shared Domain Labels -->
+    <string name="category_study">Study</string>
+    <string name="category_life">Life</string>
+    <string name="filter_all">All</string>
+    <string name="date_today">Today</string>
+    <string name="date_tomorrow">Tomorrow</string>
+    <string name="date_this_week">This week</string>
+    <string name="priority_low">Low</string>
+    <string name="priority_medium">Medium</string>
+    <string name="priority_high">High</string>
+    <string name="priority_display_low">Low priority</string>
+    <string name="priority_display_medium">Medium priority</string>
+    <string name="priority_display_high">High priority</string>
+    <string name="remind_before_15m">15 min before</string>
+    <string name="remind_none">No reminder</string>
+    <string name="home_greeting_format">Hi %1$s</string>
+    <string name="guest_default_name">Guest</string>
+    <string name="day_mon">Mon</string>
+    <string name="day_tue">Tue</string>
+    <string name="day_wed">Wed</string>
+    <string name="day_thu">Thu</string>
+    <string name="day_fri">Fri</string>
+    <string name="day_sat">Sat</string>
+    <string name="day_sun">Sun</string>
 </resources>

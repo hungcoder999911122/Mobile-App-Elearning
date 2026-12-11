@@ -41,6 +41,8 @@ import com.example.bai02.data.model.UserStats
 import com.example.bai02.data.model.WeeklyActivity
 import com.example.bai02.data.repository.FakeProfileRepository
 import com.example.bai02.data.repository.ProfileRepository
+import com.example.bai02.ui.components.localizedDayLabel
+import com.example.bai02.ui.components.localizedFullName
 
 /**
  * =========================================================================
@@ -223,19 +225,19 @@ fun ProfileTopAppBar(
     onBackClick: () -> Unit,
     onEditClick: () -> Unit
 ) {
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
         // Nút quay lại: "< Cài đặt"
         Row(
             modifier = Modifier
+                .align(Alignment.CenterStart)
+                .clip(RoundedCornerShape(8.dp))
                 .clickable { onBackClick() }
-                .padding(vertical = 4.dp),
+                .padding(vertical = 4.dp, horizontal = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -253,12 +255,13 @@ fun ProfileTopAppBar(
             )
         }
 
-        // Tiêu đề chính giữa: "Hồ sơ"
+        // Tiêu đề chính giữa: "Hồ sơ" (căn giữa tuyệt đối theo chiều ngang)
         Text(
             text = stringResource(R.string.profile_title),
             color = MaterialTheme.colorScheme.onBackground,
             fontSize = 18.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.Center)
         )
 
         // Nút "Sửa" bên phải
@@ -268,6 +271,8 @@ fun ProfileTopAppBar(
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .clip(RoundedCornerShape(8.dp))
                 .clickable { onEditClick() }
                 .padding(vertical = 4.dp, horizontal = 4.dp)
         )
@@ -331,7 +336,7 @@ fun ProfileHeaderSection(
 
         // Tên người dùng
         Text(
-            text = user.fullName,
+            text = user.localizedFullName(),
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
@@ -522,7 +527,7 @@ fun DayBarItem(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = day.dayLabel,
+            text = day.localizedDayLabel(),
             fontSize = 11.sp,
             fontWeight = if (day.isCurrentDay) FontWeight.Bold else FontWeight.Normal,
             color = if (day.isCurrentDay) {
